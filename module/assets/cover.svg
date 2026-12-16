@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" width="800" height="480">
+<defs>
+ <linearGradient id="night" x2="0" y2="1"><stop stop-color="#171534"/><stop offset="1" stop-color="#4b2857"/></linearGradient>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#ffc170"/><stop offset=".6" stop-color="#ff598b"/><stop offset="1" stop-color="#de2099"/></linearGradient>
+ <pattern id="bars" width="8" height="16" patternUnits="userSpaceOnUse"><rect width="8" height="12" fill="white"/></pattern>
+ <mask id="cut"><rect width="800" height="240" fill="white"/><rect y="239" width="800" height="241" fill="url(#bars)"/></mask>
+</defs>
+<rect width="800" height="480" fill="url(#night)"/>
+<circle cx="400" cy="253" r="200" fill="url(#sky)" mask="url(#cut)"/>
+<path fill="#171534" d="M0 347h75v-66h36v39h31v-73h28v-23h37v88h38v39h310v-28h37v-98h54v48h30v-91h31v124h66v-20h27v194H0z"/>
+<path fill="none" stroke="#ff6299" stroke-width="4" d="M0 368h800m-800 18h800m-800 32h800m-800 56h800M163 368 0 474m280-106L184 480m216-112v112m120-112 96 112m21-112 163 106" opacity=".48"/>
+<path d="M295 132h59l17 132 54-132h61l-98 187h-62zm211 0h53l-41 187h-53z" fill="#1b1635"/>
+<text x="400" y="351" fill="#fff" font-family="Segoe UI, sans-serif" font-size="21" font-weight="700" letter-spacing="5" text-anchor="middle">STORY EDITOR</text>
+</svg>

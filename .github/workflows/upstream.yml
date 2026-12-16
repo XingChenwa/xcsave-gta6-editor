@@ -1,0 +1,86 @@
+name: Check upstream and test editor
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: xc-save-upstream
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.repository == 'XingChenwa/xcsave-gta6-editor' && github.ref == 'refs/heads/xc-save'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      revision: ${{ steps.latest.outputs.revision }}
+      build: ${{ steps.latest.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: latest
+        shell: bash
+        run: |
+          pinned=$(jq -r .commit tools/upstream.json)
+          remote=$(git ls-remote --exit-code https://github.com/NotHGM/save-garage.git refs/heads/main)
+          revision=${remote%%[[:space:]]*}
+          [[ $revision =~ ^[0-9a-f]{40}$ ]]
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+          echo "Pinned $pinned / upstream $revision" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$revision" != "$pinned" || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            echo "build=yes" >> "$GITHUB_OUTPUT"
+          fi
+  candidate:
+    needs: check
+    if: needs.check.outputs.build == 'yes'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Fetch upstream and locked build dependencies
+        shell: bash
+        env:
+          REVISION: ${{ needs.check.outputs.revision }}
+        run: |
+          mkdir -p .work
+          cp tools/package*.json .work/
+          npm ci --ignore-scripts --prefix .work
+          git init .work/upstream
+          git -C .work/upstream remote add origin https://github.com/NotHGM/save-garage.git
+          git -C .work/upstream fetch --depth=1 origin "$REVISION"
+          git -C .work/upstream checkout --detach FETCH_HEAD
+      - name: Extract editor and prepare source patch
+        shell: bash
+        run: |
+          python -B tools/sync.py
+          git add -A -- module tools LICENSE CREDITS.md NOTICE
+          git diff --cached --binary > .work/candidate.patch
+      - name: Test workspace and package for Windows x64
+        shell: bash
+        run: |
+          python -B tests/test_sync.py
+          python -B tests/test_workspace.py
+          python -B tests/test_gallery.py
+          python -B tools/package.py
+          node tests/browser.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: editor-candidate-${{ needs.check.outputs.revision }}
+          path: |
+            dist/*.zip
+            dist/*.sha256
+            .work/candidate.patch
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: error

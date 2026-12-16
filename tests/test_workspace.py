@@ -1,0 +1,103 @@
+import json
+import os
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+base = Path(os.environ.get("XC_MODULE",Path(__file__).resolve().parents[1]/"module"))
+sys.path[:0] = [str(base), str(base/'engine')]
+from workspace import Workspace, Conflict
+import fixture
+import garage
+import world
+
+
+class WorkspaceTests(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        fixture.setup(self.root)
+        self.ws = Workspace(self.root,'smoke')
+        self.a,self.b,self.car = self.ws.slots
+        self.before = self.files()
+
+    def files(self):
+        return {p:p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
+
+    def cash(self, slot, amount):
+        return dict(slot=slot['file'],money=[fixture.change(slot['_bytes'],0,'cash',amount)])
+
+    def body(self):
+        return dict(selectionId=self.ws.version,items=[
+            dict(self.cash(self.a,6400),world=dict(health=125)),
+            self.cash(self.b,6500),
+            dict(slot=self.car['file'],garage={'plates':[{'key':'00002001','from':'EN4  76T','to':'LUC IA1'}]})])
+
+    def test_roundtrip(self):
+        body=self.body()
+        self.assertEqual(self.ws.commit(body),{'saved':3})
+        with self.assertRaises(Conflict):
+            self.ws.commit(body)
+        loaded=Workspace(self.root,'smoke')
+        a,b,c=loaded.slots
+        self.assertEqual(fixture.item(a['_bytes'],0,'cash')['value'],6400)
+        self.assertEqual(fixture.item(b['_bytes'],0,'cash')['value'],6500)
+        self.assertEqual(world.read(a['_bytes'])['health'],125)
+        self.assertEqual(garage.read(c['_bytes'])['vehicles'][0]['plate'],'LUC  IA1')
+        after=self.files()
+        self.assertEqual(self.before.keys(),after.keys())
+        self.assertEqual({p for p in self.before if self.before[p]!=after[p]}, {s['_path'] for s in loaded.slots})
+
+    def test_external_change(self):
+        body=self.body()
+        self.b['_path'].write_bytes(b'changed')
+        before=self.files()
+        with self.assertRaises(Conflict):
+            self.ws.commit(body)
+        self.assertEqual(before,self.files())
+
+    def test_batch_failure(self):
+        body=self.body()
+        body['items'][1]['money'][0]['newValue']=-1
+        with self.assertRaises(Exception):
+            self.ws.commit(body)
+        self.assertEqual(self.files(),self.before)
+
+    def test_rollback(self):
+        replace=os.replace
+        def fail_second(src,dst):
+            if dst==self.b['_path']:
+                raise PermissionError('locked')
+            replace(src,dst)
+        with patch('os.replace',side_effect=fail_second):
+            with self.assertRaises(PermissionError):
+                self.ws.commit(self.body())
+        self.assertEqual(self.files(),self.before)
+
+    def test_no_session(self):
+        self.assertEqual(Workspace('',None).public()['slots'],[])
+        with self.assertRaises(Conflict):
+            Workspace(self.root,'wrong-id')
+
+    def test_exclusions(self):
+        p=self.root/'workspace.json'
+        m=json.loads(p.read_text())
+        m['images'][0]['titleId']='PPSA99999'
+        p.write_text(json.dumps(m))
+        self.b['_path'].write_bytes(b'ASAV')
+        w=Workspace(self.root,'smoke')
+        self.assertEqual([s['inner'] for s in w.slots],['SARC0001'])
+        self.assertTrue(w.issues)
+
+    def test_allowlist(self):
+        for bad in ['../../workspace.json','chives.dat','image-002']:
+            with self.assertRaises(ValueError):
+                self.ws.commit(dict(selectionId=self.ws.version,items=[{'slot':bad}]))
+        self.assertEqual(self.files(),self.before)
+
+
+if __name__=='__main__':
+    unittest.main()

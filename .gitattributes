@@ -9,6 +9,7 @@
 
 # Vendored libraries stay byte for byte their release (the tests check them against it).
 ui/vendor/** -text
+module/ui/vendor/** -text
 
 # Binary files are never converted nor diffed as text.
 *.webp binary

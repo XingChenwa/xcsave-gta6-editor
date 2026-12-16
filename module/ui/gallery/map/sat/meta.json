@@ -1,0 +1,36 @@
+{
+ "format": "sg-sat/1",
+ "note": "Top-down satellite of Leonida rendered from the game's own SLOD world models (lodLevel SLOD2/SLOD3 detail over the SLOD4 baked imagery, WaterData water), mapart157. Generated, do not edit.",
+ "frame": "world metres, x east, y north (same as save positions and ui/map)",
+ "x0": -20480.0,
+ "y1": 16384.0,
+ "side": 32768.0,
+ "tile": 256,
+ "minZoom": 0,
+ "maxZoom": 7,
+ "mpp": {
+  "0": 128.0,
+  "1": 64.0,
+  "2": 32.0,
+  "3": 16.0,
+  "4": 8.0,
+  "5": 4.0,
+  "6": 2.0,
+  "7": 1.0
+ },
+ "url": "{z}/{x}/{y}.webp",
+ "tile_bounds": "tile (z,x,y): S = side / 2^z; x in [x0 + x*S, x0 + (x+1)*S], y in [y1 - (y+1)*S, y1 - y*S]; image row 0 = north",
+ "sea": "#265c78",
+ "missing_tile": "open sea: fill with \"sea\"",
+ "tiles": {
+  "6": 645,
+  "5": 177,
+  "4": 52,
+  "3": 18,
+  "2": 7,
+  "1": 4,
+  "0": 1,
+  "7": 2446
+ },
+ "bytes": 21994424
+}

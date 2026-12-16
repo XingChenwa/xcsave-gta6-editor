@@ -1,0 +1,541 @@
+{
+ "format": "save-garage-missions-art/1",
+ "chapters": {
+  "1": {
+   "file": "missions/chapter-1.webp",
+   "sm": "missions/chapter-1-sm.webp",
+   "w": 1600,
+   "h": 800,
+   "source": "loading_screen_03",
+   "shows": "the Leonida Keys: a boat under the Overseas Highway bridge"
+  },
+  "2": {
+   "file": "missions/chapter-2.webp",
+   "sm": "missions/chapter-2-sm.webp",
+   "w": 1600,
+   "h": 800,
+   "source": "loading_screen_10",
+   "shows": "a motel pool in Port Gellhorn"
+  },
+  "3": {
+   "file": "missions/chapter-3.webp",
+   "sm": "missions/chapter-3-sm.webp",
+   "w": 1600,
+   "h": 800,
+   "source": "loading_screen_16",
+   "shows": "the Jack of Hearts club in Vice City at night"
+  },
+  "4": {
+   "file": "missions/chapter-4.webp",
+   "sm": "missions/chapter-4-sm.webp",
+   "w": 1600,
+   "h": 800,
+   "source": "loading_screen_27",
+   "shows": "a plane at the airport hangars"
+  },
+  "5": {
+   "file": "missions/chapter-5.webp",
+   "sm": "missions/chapter-5-sm.webp",
+   "w": 1600,
+   "h": 800,
+   "source": "loading_screen_30",
+   "shows": "a waterfront mansion under the palms"
+  }
+ },
+ "missions": {
+  "air_beach": {
+   "file": "missions/m/air_beach.webp",
+   "w": 640,
+   "h": 360
+  },
+  "air_bus": {
+   "file": "missions/m/air_bus.webp",
+   "w": 640,
+   "h": 360
+  },
+  "air_cater": {
+   "file": "missions/m/air_cater.webp",
+   "w": 640,
+   "h": 360
+  },
+  "air_drone": {
+   "file": "missions/m/air_drone.webp",
+   "w": 640,
+   "h": 360
+  },
+  "air_final": {
+   "file": "missions/m/air_final.webp",
+   "w": 640,
+   "h": 360
+  },
+  "air_gang": {
+   "file": "missions/m/air_gang.webp",
+   "w": 640,
+   "h": 360
+  },
+  "air_hack": {
+   "file": "missions/m/air_hack.webp",
+   "w": 640,
+   "h": 360
+  },
+  "air_recru": {
+   "file": "missions/m/air_recru.webp",
+   "w": 640,
+   "h": 360
+  },
+  "air_scope": {
+   "file": "missions/m/air_scope.webp",
+   "w": 640,
+   "h": 360
+  },
+  "air_tail": {
+   "file": "missions/m/air_tail.webp",
+   "w": 640,
+   "h": 360
+  },
+  "air_train": {
+   "file": "missions/m/air_train.webp",
+   "w": 640,
+   "h": 360
+  },
+  "air_truck": {
+   "file": "missions/m/air_truck.webp",
+   "w": 640,
+   "h": 360
+  },
+  "ant_intro": {
+   "file": "missions/m/ant_intro.webp",
+   "w": 640,
+   "h": 360
+  },
+  "ban_carte": {
+   "file": "missions/m/ban_carte.webp",
+   "w": 640,
+   "h": 360
+  },
+  "ban_explo": {
+   "file": "missions/m/ban_explo.webp",
+   "w": 640,
+   "h": 360
+  },
+  "ban_final": {
+   "file": "missions/m/ban_final.webp",
+   "w": 640,
+   "h": 360
+  },
+  "ban_pkbmb": {
+   "file": "missions/m/ban_pkbmb.webp",
+   "w": 640,
+   "h": 360
+  },
+  "ban_rescu": {
+   "file": "missions/m/ban_rescu.webp",
+   "w": 640,
+   "h": 360
+  },
+  "ban_safe": {
+   "file": "missions/m/ban_safe.webp",
+   "w": 640,
+   "h": 360
+  },
+  "ban_setup": {
+   "file": "missions/m/ban_setup.webp",
+   "w": 640,
+   "h": 360
+  },
+  "bil_boss": {
+   "file": "missions/m/bil_boss.webp",
+   "w": 640,
+   "h": 360
+  },
+  "bil_confr": {
+   "file": "missions/m/bil_confr.webp",
+   "w": 640,
+   "h": 360
+  },
+  "bil_fun": {
+   "file": "missions/m/bil_fun.webp",
+   "w": 640,
+   "h": 360
+  },
+  "bil_house": {
+   "file": "missions/m/bil_house.webp",
+   "w": 640,
+   "h": 360
+  },
+  "bil_law": {
+   "file": "missions/m/bil_law.webp",
+   "w": 640,
+   "h": 360
+  },
+  "bil_motel": {
+   "file": "missions/m/bil_motel.webp",
+   "w": 640,
+   "h": 360
+  },
+  "bil_pent": {
+   "file": "missions/m/bil_pent.webp",
+   "w": 515,
+   "h": 290
+  },
+  "bil_pick": {
+   "file": "missions/m/bil_pick.webp",
+   "w": 640,
+   "h": 360
+  },
+  "bil_preci": {
+   "file": "missions/m/bil_preci.webp",
+   "w": 606,
+   "h": 341
+  },
+  "bil_preg": {
+   "file": "missions/m/bil_preg.webp",
+   "w": 640,
+   "h": 360
+  },
+  "bil_red": {
+   "file": "missions/m/bil_red.webp",
+   "w": 640,
+   "h": 360
+  },
+  "bil_wheel": {
+   "file": "missions/m/bil_wheel.webp",
+   "w": 640,
+   "h": 360
+  },
+  "clb_deal": {
+   "file": "missions/m/clb_deal.webp",
+   "w": 640,
+   "h": 360
+  },
+  "clb_evi": {
+   "file": "missions/m/clb_evi.webp",
+   "w": 640,
+   "h": 360
+  },
+  "clb_heli": {
+   "file": "missions/m/clb_heli.webp",
+   "w": 640,
+   "h": 360
+  },
+  "clb_meet": {
+   "file": "missions/m/clb_meet.webp",
+   "w": 640,
+   "h": 360
+  },
+  "clb_party": {
+   "file": "missions/m/clb_party.webp",
+   "w": 640,
+   "h": 360
+  },
+  "clb_promo": {
+   "file": "missions/m/clb_promo.webp",
+   "w": 640,
+   "h": 360
+  },
+  "clb_scuff": {
+   "file": "missions/m/clb_scuff.webp",
+   "w": 640,
+   "h": 360
+  },
+  "clb_steal": {
+   "file": "missions/m/clb_steal.webp",
+   "w": 640,
+   "h": 360
+  },
+  "clb_tower": {
+   "file": "missions/m/clb_tower.webp",
+   "w": 640,
+   "h": 360
+  },
+  "clb_video": {
+   "file": "missions/m/clb_video.webp",
+   "w": 640,
+   "h": 360
+  },
+  "coa_dog": {
+   "file": "missions/m/coa_dog.webp",
+   "w": 640,
+   "h": 360
+  },
+  "coa_helis": {
+   "file": "missions/m/coa_helis.webp",
+   "w": 640,
+   "h": 360
+  },
+  "coa_ship": {
+   "file": "missions/m/coa_ship.webp",
+   "w": 640,
+   "h": 360
+  },
+  "com_cbo_cbint": {
+   "file": "missions/m/com_cbo_cbint.webp",
+   "w": 640,
+   "h": 360
+  },
+  "com_deal_intr": {
+   "file": "missions/m/com_deal_intr.webp",
+   "w": 640,
+   "h": 360
+  },
+  "com_dlr_miss": {
+   "file": "missions/m/com_dlr_miss.webp",
+   "w": 640,
+   "h": 360
+  },
+  "com_kbos_clean": {
+   "file": "missions/m/com_kbos_clean.webp",
+   "w": 640,
+   "h": 360
+  },
+  "com_kbos_colat": {
+   "file": "missions/m/com_kbos_colat.webp",
+   "w": 640,
+   "h": 360
+  },
+  "com_kbos_neighb": {
+   "file": "missions/m/com_kbos_neighb.webp",
+   "w": 640,
+   "h": 360
+  },
+  "com_kbos_plndate": {
+   "file": "missions/m/com_kbos_plndate.webp",
+   "w": 640,
+   "h": 360
+  },
+  "com_kbos_radr": {
+   "file": "missions/m/com_kbos_radr.webp",
+   "w": 640,
+   "h": 360
+  },
+  "com_kbos_shop": {
+   "file": "missions/m/com_kbos_shop.webp",
+   "w": 640,
+   "h": 360
+  },
+  "com_mech_intr": {
+   "file": "missions/m/com_mech_intr.webp",
+   "w": 640,
+   "h": 360
+  },
+  "com_rob_driveprep": {
+   "file": "missions/m/com_rob_driveprep.webp",
+   "w": 640,
+   "h": 360
+  },
+  "com_sfh_fltpk": {
+   "file": "missions/m/com_sfh_fltpk.webp",
+   "w": 640,
+   "h": 360
+  },
+  "com_sfh_mvfn": {
+   "file": "missions/m/com_sfh_mvfn.webp",
+   "w": 640,
+   "h": 360
+  },
+  "com_up_bbwor": {
+   "file": "missions/m/com_up_bbwor.webp",
+   "w": 640,
+   "h": 360
+  },
+  "csc_dig_data": {
+   "file": "missions/m/csc_dig_data.webp",
+   "w": 640,
+   "h": 360
+  },
+  "csc_drt_cnvy": {
+   "file": "missions/m/csc_drt_cnvy.webp",
+   "w": 640,
+   "h": 360
+  },
+  "csc_mom_flip": {
+   "file": "missions/m/csc_mom_flip.webp",
+   "w": 640,
+   "h": 360
+  },
+  "csc_mom_msevn": {
+   "file": "missions/m/csc_mom_msevn.webp",
+   "w": 640,
+   "h": 360
+  },
+  "csc_trh_chart": {
+   "file": "missions/m/csc_trh_chart.webp",
+   "w": 640,
+   "h": 360
+  },
+  "cti_mech_stfc": {
+   "file": "missions/m/cti_mech_stfc.webp",
+   "w": 640,
+   "h": 360
+  },
+  "cti_pil_rd_bc_parent": {
+   "file": "missions/m/cti_pil_rd_bc_parent.webp",
+   "w": 640,
+   "h": 360
+  },
+  "ft_amuco": {
+   "file": "missions/m/ft_amuco.webp",
+   "w": 640,
+   "h": 360
+  },
+  "ft_kmodshp": {
+   "file": "missions/m/ft_kmodshp.webp",
+   "w": 640,
+   "h": 360
+  },
+  "ft_motel_shop": {
+   "file": "missions/m/ft_motel_shop.webp",
+   "w": 640,
+   "h": 360
+  },
+  "ft_up_mmrent": {
+   "file": "missions/m/ft_up_mmrent.webp",
+   "w": 640,
+   "h": 360
+  },
+  "ho_par_frint": {
+   "file": "missions/m/ho_par_frint.webp",
+   "w": 640,
+   "h": 360
+  },
+  "ho_par_keyco": {
+   "file": "missions/m/ho_par_keyco.webp",
+   "w": 640,
+   "h": 360
+  },
+  "int_air": {
+   "file": "missions/m/int_air.webp",
+   "w": 640,
+   "h": 360
+  },
+  "int_bank": {
+   "file": "missions/m/int_bank.webp",
+   "w": 640,
+   "h": 360
+  },
+  "int_chase": {
+   "file": "missions/m/int_chase.webp",
+   "w": 524,
+   "h": 295
+  },
+  "int_plnsh": {
+   "file": "missions/m/int_plnsh.webp",
+   "w": 640,
+   "h": 360
+  },
+  "int_priso": {
+   "file": "missions/m/int_priso.webp",
+   "w": 640,
+   "h": 360
+  },
+  "int_prolo": {
+   "file": "missions/m/int_prolo.webp",
+   "w": 640,
+   "h": 360
+  },
+  "mny_car": {
+   "file": "missions/m/mny_car.webp",
+   "w": 640,
+   "h": 360
+  },
+  "mny_escrt": {
+   "file": "missions/m/mny_escrt.webp",
+   "w": 640,
+   "h": 360
+  },
+  "mny_hotel": {
+   "file": "missions/m/mny_hotel.webp",
+   "w": 640,
+   "h": 360
+  },
+  "mny_kidnp": {
+   "file": "missions/m/mny_kidnp.webp",
+   "w": 640,
+   "h": 360
+  },
+  "mny_party": {
+   "file": "missions/m/mny_party.webp",
+   "w": 567,
+   "h": 319
+  },
+  "mtl_ambul": {
+   "file": "missions/m/mtl_ambul.webp",
+   "w": 640,
+   "h": 360
+  },
+  "mtl_check": {
+   "file": "missions/m/mtl_check.webp",
+   "w": 640,
+   "h": 360
+  },
+  "mtl_cont": {
+   "file": "missions/m/mtl_cont.webp",
+   "w": 640,
+   "h": 360
+  },
+  "mtl_drive": {
+   "file": "missions/m/mtl_drive.webp",
+   "w": 640,
+   "h": 360
+  },
+  "mtl_mont": {
+   "file": "missions/m/mtl_mont.webp",
+   "w": 640,
+   "h": 360
+  },
+  "mtl_mud": {
+   "file": "missions/m/mtl_mud.webp",
+   "w": 640,
+   "h": 360
+  },
+  "mtl_pain": {
+   "file": "missions/m/mtl_pain.webp",
+   "w": 640,
+   "h": 360
+  },
+  "mtl_wake": {
+   "file": "missions/m/mtl_wake.webp",
+   "w": 640,
+   "h": 360
+  },
+  "rob_bank": {
+   "file": "missions/m/rob_bank.webp",
+   "w": 640,
+   "h": 360
+  },
+  "rob_boat_j": {
+   "file": "missions/m/rob_boat_j.webp",
+   "w": 640,
+   "h": 360
+  },
+  "rob_death": {
+   "file": "missions/m/rob_death.webp",
+   "w": 640,
+   "h": 360
+  },
+  "rob_drive": {
+   "file": "missions/m/rob_drive.webp",
+   "w": 640,
+   "h": 360
+  },
+  "rob_veh": {
+   "file": "missions/m/rob_veh.webp",
+   "w": 640,
+   "h": 360
+  },
+  "sfh_taxi": {
+   "file": "missions/m/sfh_taxi.webp",
+   "w": 640,
+   "h": 360
+  },
+  "up_mlspm": {
+   "file": "missions/m/up_mlspm.webp",
+   "w": 640,
+   "h": 360
+  }
+ },
+ "credit": {
+  "name": "GTABase.com",
+  "url": "https://www.gtabase.com/gta-6/missions/"
+ }
+}

@@ -1,0 +1,109 @@
+const {chromium}=require('../.work/node_modules/playwright-core');
+const path=require('node:path'), cp=require('node:child_process'), fs=require('node:fs');
+const assert = require('node:assert/strict');
+const base=path.resolve(process.argv[2]||'module');
+const tmp=fs.mkdtempSync(path.resolve('.work/run-'));
+const root=path.join(tmp,'workspace');
+cp.execFileSync('python',['-B','-c',"import sys,pathlib;sys.path[:0]=[sys.argv[1]+'/engine','tests'];import fixture,wardrobe;fixture.setup(pathlib.Path(sys.argv[2]));wardrobe.add(pathlib.Path(sys.argv[2]))",base,root]);
+const port=30000+Math.floor(Math.random()*20000),url='http://127.0.0.1:'+port;
+const env={...process.env,XCSAVE_MODULE_DATA_DIR:path.join(tmp,'data'),XCSAVE_WORKSPACE_PATH:root,XCSAVE_WORKSPACE_ID:'smoke',XCSAVE_PORT:String(port)};
+const mod=JSON.parse(fs.readFileSync(path.join(base,'module.json')));
+const child=cp.spawn(path.join(base,mod.entry.command),mod.entry.args,{cwd:base,env,windowsHide:true,stdio:'inherit'});
+let browser;
+(async()=>{
+  browser=await chromium.launch({channel:'msedge',headless:true});
+  const outer=await browser.newPage({viewport:{width:1250,height:820}});
+  outer.setDefaultTimeout(5000);
+  const errors=[];
+  outer.on('pageerror',e=>{errors.push(e);console.log(e.stack.slice(0,520))});
+  outer.on('console',m=>{if(m.type()==='error'&&!m.text().startsWith('Failed to load resource')) console.log(m.text().slice(0,180))});
+  outer.on('response',async r=>{if(r.status()>=400) {console.log(r.status(),r.url().slice(22,105)); if(r.url().includes('/api/')) errors.push(r.url())}});
+  for(let i=0;i<30;i++){try{if((await fetch(url)).ok)break}catch{}await new Promise(r=>setTimeout(r,150))}
+  await outer.setContent('<style>*{margin:0;border:0}</style><iframe width="1250" height="820" sandbox="allow-scripts allow-same-origin allow-forms allow-downloads" src="'+url+'"></iframe>');
+  const page=outer.frames()[1];
+  const checkPicture=async selector=>{
+    const img=page.locator(selector).first();
+    await img.scrollIntoViewIfNeeded({timeout:8000});
+    await img.evaluate(i=>i.decode());
+    assert.ok(await img.evaluate(i=>i.naturalWidth>0 && new URL(i.currentSrc).origin===location.origin));
+  };
+  await page.locator('.pa-face .npcf-img').first().waitFor();
+  const portraits=page.locator('.pa-face .npcf-img');
+  assert.deepEqual(await portraits.evaluateAll(images=>images.map(i=>i.alt)),['Mandy','Vicki','Sexyy Red','Valentina']);
+  await portraits.evaluateAll(images=>Promise.all(images.map(i=>i.decode())));
+  assert.ok(await portraits.evaluateAll(images=>images.every(i=>i.naturalWidth>0 && new URL(i.src).origin===location.origin)));
+  await page.locator('.pa-card').screenshot({path:'.work/portraits.png'});
+  console.log((await page.locator('body').innerText()).slice(0,280));
+  await outer.screenshot({path:'.work/home.png'});
+  const tab=async id=>{await page.locator('[data-act="tab"][data-tab="'+id+'"]').first().click();await page.waitForTimeout(350)};
+  await tab('money');
+  await checkPicture('img[src*="-avatar-256.webp"]');
+  await outer.screenshot({path:'.work/money.png'});
+  const cash=page.locator('input[data-edit=money]').first();
+  console.log(await cash.evaluate(e=>e.outerHTML.slice(0,350)));
+  await cash.fill('5999'); await page.click('#undo'); assert.equal(await cash.inputValue(),'10000'); await cash.fill('6100');
+  await page.locator('#slots').selectOption({index:1});
+  await cash.fill('6200');
+  await page.click('#save');
+  await page.click('#apply');
+  await page.waitForTimeout(1400);
+  console.log('after', (await page.locator('body').innerText()).slice(-320));
+  assert.equal(await cash.inputValue(),'6200');
+  await page.locator('#slots').selectOption({index:0});
+  assert.equal(await cash.inputValue(),'6100');
+  for(const id of ['stats','all','data','missions','completion','trophies','world','teleport','ammo','consumables','garage','wardrobe','npcswap','body','fix','overview']) {
+    await tab(id);await page.locator('#panel .loading').first().waitFor({state:'hidden',timeout:6000});
+    if(['garage','wardrobe','teleport'].includes(id)) await outer.screenshot({path:'.work/'+id+'.png'});console.log(id,(await page.locator('#panel').innerText()).slice(0,36).replaceAll('\n',' '));
+  }
+  await page.locator('#slots').selectOption({index:2});
+  await tab('garage');
+  await page.locator('#panel .loading').first().waitFor({state:'hidden',timeout:6000});
+  console.log('cars', (await page.locator('#panel').innerText()).slice(0,300));
+  if(process.env.TEST_GALLERY){
+    const car='[data-act="art-preview"][data-kind="vehicle"]';
+    await checkPicture(car+' img');
+    await page.locator(car).first().click();
+    await checkPicture('dialog.lightbox img');
+    await page.waitForTimeout(300);
+    await outer.screenshot({path:'.work/car-preview.png'});
+    await page.click('[data-act="lightbox-close"]');
+  }
+  await outer.screenshot({path:'.work/car.png'});
+  assert.match(await page.locator('#panel').innerText(),/Chavos/);
+  console.log(await page.locator('#panel [data-act]').evaluateAll(ns=>[...new Set(ns.map(n=>n.dataset.act))].slice(0,28)));
+  await page.locator('[data-act="ga-customize"]').first().click();
+  await page.waitForTimeout(450);
+  const plate=page.locator('input[data-half]').first();
+  await plate.fill('GTA');
+  await plate.blur();
+  await page.click('#save');
+  await page.click('#apply');
+  await page.waitForTimeout(1450);
+  await page.locator('[data-act="ga-customize"]').first().click();
+  assert.equal(await plate.inputValue(),'GTA');
+  for(const group of ['ga','wd']){
+    if(group==='wd') {await page.locator('#slots').selectOption({index:3});await tab('wardrobe');await page.locator('#wd-tab-clothing').waitFor()}
+    const selector='[id^="'+group+'-tab-"]';
+    const list=await page.locator(selector).evaluateAll(nodes=>nodes.map(x=>x.id));
+    for(const id of list) {
+      console.log(id);
+      await page.locator('#'+id).click({timeout:8000});
+      await page.waitForTimeout(400);
+      if(process.env.TEST_GALLERY && id==='wd-tab-clothing'){
+        await checkPicture('#panel img[src*="-portrait-1200.webp"]');
+        const pics=page.locator('#panel img[src*="/gallery/thumbs/"]');
+        await checkPicture('#panel img[src*="/gallery/thumbs/"]');
+        await pics.first().evaluate(i=>i.scrollIntoView({block:'center',behavior:'instant'}));
+        await pics.evaluateAll(ns=>Promise.all(ns.slice(0,6).map(i=>i.decode())));
+        await outer.screenshot({path:'.work/clothing.png'});
+      }
+      if (id==='ga-tab-merge') await page.locator('[data-act="st-exit"]:visible').first().click();
+    }
+  }
+  assert.equal(errors.length,0);
+})().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{child.kill();await browser?.close()});
+
+
+
+
+
