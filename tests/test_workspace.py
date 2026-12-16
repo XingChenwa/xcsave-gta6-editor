@@ -18,7 +18,8 @@ class WorkspaceTests(unittest.TestCase):
     def setUp(self):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name)
+        # Windows runners can provide TEMP as an 8.3 path. Match the workspace's canonical paths.
+        self.root = Path(tmp.name).resolve()
         fixture.setup(self.root)
         self.ws = Workspace(self.root,'smoke')
         self.a,self.b,self.car = self.ws.slots

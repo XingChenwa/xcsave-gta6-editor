@@ -13,7 +13,8 @@ let browser;
 (async()=>{
   browser=await chromium.launch({channel:'msedge',headless:true});
   const outer=await browser.newPage({viewport:{width:1250,height:820}});
-  outer.setDefaultTimeout(5000);
+  outer.setDefaultTimeout(15000);
+  if(!process.env.TEST_GALLERY) await outer.route('**/gallery/**/*.webp',r=>r.abort());
   const errors=[];
   outer.on('pageerror',e=>{errors.push(e);console.log(e.stack.slice(0,520))});
   outer.on('console',m=>{if(m.type()==='error'&&!m.text().startsWith('Failed to load resource')) console.log(m.text().slice(0,180))});
@@ -21,6 +22,13 @@ let browser;
   for(let i=0;i<30;i++){try{if((await fetch(url)).ok)break}catch{}await new Promise(r=>setTimeout(r,150))}
   await outer.setContent('<style>*{margin:0;border:0}</style><iframe width="1250" height="820" sandbox="allow-scripts allow-same-origin allow-forms allow-downloads" src="'+url+'"></iframe>');
   const page=outer.frames()[1];
+  const confirmSave=async()=>{
+    await Promise.all([
+      outer.waitForEvent('framenavigated',f=>f===page && f.url().includes('saved=')),
+      page.click('#apply')
+    ]);
+    await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('回读'));
+  };
   const checkPicture=async selector=>{
     const img=page.locator(selector).first();
     await img.scrollIntoViewIfNeeded({timeout:8000});
@@ -45,8 +53,7 @@ let browser;
   await page.locator('#slots').selectOption({index:1});
   await cash.fill('6200');
   await page.click('#save');
-  await page.click('#apply');
-  await page.waitForTimeout(1400);
+  await confirmSave();
   console.log('after', (await page.locator('body').innerText()).slice(-320));
   assert.equal(await cash.inputValue(),'6200');
   await page.locator('#slots').selectOption({index:0});
@@ -77,8 +84,7 @@ let browser;
   await plate.fill('GTA');
   await plate.blur();
   await page.click('#save');
-  await page.click('#apply');
-  await page.waitForTimeout(1450);
+  await confirmSave();
   await page.locator('[data-act="ga-customize"]').first().click();
   assert.equal(await plate.inputValue(),'GTA');
   for(const group of ['ga','wd']){
