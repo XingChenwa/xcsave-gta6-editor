@@ -13,7 +13,12 @@ source[13891]="    const artTip = '';";
 source[23042]="    if(at==='brand') return '';";
 source[29313]="  ];";
 // XC Save embeds without allow-modals. Await a dialog in the same frame.
+const salonPrompt = source.some(line=>line.includes('function wdSalonConfirm('));
 for (let i=0; i<source.length; i++) {
+  if(salonPrompt) {
+    source[i]=source[i].replace(/^  function (wdSalonConfirm|onWardrobe)\(/,'  async function $1(')
+      .replace('!wdSalonConfirm(', '!await wdSalonConfirm(');
+  }
   source[i]=source[i].replace(/^  function (gbAsk|mmEveryAll|mmGxAct|mmWheelEvery|mmLivOffAll|pmAct|onGarage)\(/,'  async function $1(');
   if([16923,31087].includes(i+1)) source[i]=source[i].replace('e =>','async e =>');
   if(i+1>=6400 && (i+1<24900 || i+1===32179 || i+1===32192)) {
