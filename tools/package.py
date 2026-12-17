@@ -35,6 +35,11 @@ with ZipFile(archive) as z:
     assert z.testzip() is None
     assert meta['entry']['command'] in z.namelist()
     assert 'module.json' in z.namelist()
+    assert set(meta['gameNames']) == set(meta['titleIds'])
+    assert meta['workspaceMode'] == 'required' and 'ps5' in meta['platforms']
+    assert 'edit' in meta['capabilities']
+    for role in ('cover','hero','icon'):
+        assert z.getinfo(meta['assets'][role]).file_size > 0, role
     assert not any(f.endswith(('workspace.json','chives.dat','memory.dat','.log','.env')) for f in z.namelist())
 digest = hashlib.sha256(archive.read_bytes()).hexdigest()
 (out/(name+'.sha256')).write_text(f'{digest}  {archive.name}\n',encoding='ascii')

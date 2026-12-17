@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -30,6 +31,19 @@ func TestXCStoryEditor(t *testing.T) {
 	}
 	d.externalRuntime().openUI = func(p ModuleUIPresentation) error { return nil }
 	const id = "gta6-story-editor"
+	modules := d.ExternalModules()
+	if len(modules) != 1 || modules[0].ID != id {
+		t.Fatalf("expected one GTA VI module, found %d modules", len(modules))
+	}
+	m := modules[0]
+	if !m.Compatible || m.WorkspaceMode != "required" || len(m.GameNames) != 3 || len(m.Capabilities) != 3 {
+		t.Fatalf("unexpected module features: %+v", m.ModuleFeatures)
+	}
+	for _, src := range []string{m.CoverDataURL, m.HeroDataURL, m.IconDataURL} {
+		if !strings.HasPrefix(src, "data:image/") {
+			t.Fatal("missing module artwork")
+		}
+	}
 	if _, err := d.LaunchExternalModule(id, "smoke"); err != nil {
 		t.Fatal(err)
 	}

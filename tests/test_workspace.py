@@ -99,6 +99,54 @@ class WorkspaceTests(unittest.TestCase):
                 self.ws.commit(dict(selectionId=self.ws.version,items=[{'slot':bad}]))
         self.assertEqual(self.files(),self.before)
 
+    def test_manifest_scope(self):
+        path=self.root/'workspace.json'
+        doc=json.loads(path.read_text())
+        for title in ['ppsa01547','Ppsa38500','PPSA29660']:
+            row=dict(doc['images'][1],titleId=title)
+            path.write_text(json.dumps(dict(id='smoke',images=[row])))
+            w=Workspace(self.root,'smoke')
+            self.assertEqual([s['inner'] for s in w.slots],['memory.dat'])
+        path.write_text(json.dumps(dict(id='smoke',images=[])))
+        self.assertFalse(Workspace(self.root,'smoke').slots)
+        path.write_text(json.dumps(dict(images=doc['images'])))
+        with self.assertRaises(Conflict):
+            Workspace(self.root,'smoke')
+        path.unlink()
+        with self.assertRaises(Conflict):
+            Workspace(self.root,'smoke')
+
+    def test_malformed_image_paths(self):
+        path=self.root/'workspace.json'
+        doc=json.loads(path.read_text())
+        row=doc['images'][0]
+        for bad in [dict(row,prefix='../image-000'),dict(row,leaf='..'),
+                    dict(row,leaf='C:/tmp'),dict(row,leaf='a\\b'),dict(row,leaf='')]:
+            path.write_text(json.dumps(dict(doc,images=[bad])))
+            with self.assertRaises(Conflict):
+                Workspace(self.root,'smoke')
+        path.write_text(json.dumps(dict(doc,images=[row,row])))
+        with self.assertRaises(Conflict):
+            Workspace(self.root,'smoke')
+
+    def test_empty_workspace_reasons(self):
+        path=self.root/'workspace.json'
+        doc=json.loads(path.read_text())
+        row=doc['images'][0]
+        for title, reason in [('PPSA99999','游戏不匹配'),('','缺少游戏 ID')]:
+            path.write_text(json.dumps(dict(doc,images=[dict(row,titleId=title)])))
+            w=Workspace(self.root,'smoke')
+            self.assertFalse(w.slots)
+            self.assertIn(reason,w.issues[0])
+        path.write_text(json.dumps(dict(doc,images=[row])))
+        for data,reason in [(b'ASAV','格式不支持'),(b'JSAV','损坏')]:
+            self.a['_path'].write_bytes(data)
+            w=Workspace(self.root,'smoke')
+            self.assertFalse(w.slots)
+            self.assertIn(reason,w.issues[0])
+        self.a['_path'].unlink()
+        self.assertIn('系统数据',Workspace(self.root,'smoke').issues[0])
+
 
 if __name__=='__main__':
     unittest.main()

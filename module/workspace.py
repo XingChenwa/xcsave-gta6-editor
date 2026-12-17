@@ -45,16 +45,18 @@ def metadata(root, folder):
 
 
 def parse(data):
-    if data[:4] != b'JSAV' or not 16 <= len(data) <= MAX_SIZE:
-        raise ValueError('只支持已解密的 JSAV 剧情存档')
+    if data[:4] != b'JSAV':
+        raise ValueError('格式不支持，请先导入已解密的 JSAV 剧情存档')
+    if not 16 <= len(data) <= MAX_SIZE:
+        raise ValueError('存档文件长度异常，文件可能损坏')
     n = sum(struct.unpack_from('<II', data, 8))
     end = 16 + 20*n
     if not 1 <= n <= 8192 or end > len(data):
-        raise ValueError('存档目录无效')
+        raise ValueError('存档目录无效，文件可能损坏')
     for i in range(n):
         pos, size = struct.unpack_from('<II', data, 28+i*20)
         if pos < end or pos + size > len(data):
-            raise ValueError('存档分区越界')
+            raise ValueError('存档分区越界，文件可能损坏')
         end = pos + size
     info = money.scan(data)
     try:
@@ -90,28 +92,53 @@ class Workspace:
 
     def manifest(self):
         path = self.root / 'workspace.json'
-        if not safe(self.root, path):
-            raise Conflict('工作区清单路径无效')
-        return path.read_bytes() if path.exists() else b'{}'
+        if not safe(self.root, path) or not path.is_file():
+            raise Conflict('工作区清单缺失或路径无效，请通过 XC Save 重新打开备份')
+        return path.read_bytes()
 
     def load(self):
         self.header = self.manifest()
-        manifest = json.loads(self.header.decode('utf-8-sig'))
-        if self.wid and manifest.get('id') and manifest['id'] != self.wid:
+        try:
+            manifest = json.loads(self.header.decode('utf-8-sig'))
+        except ValueError as e:
+            raise Conflict('工作区清单损坏，请通过 XC Save 重新打开备份') from e
+        if not isinstance(manifest, dict) or not isinstance(manifest.get('images'), list):
+            raise Conflict('工作区清单缺少有效的镜像列表')
+        if not self.wid or manifest.get('id') != self.wid:
             raise Conflict('工作区 ID 不匹配')
-        images = {i['prefix']:i for i in manifest.get('images') or []}
-        for folder in sorted(self.root.glob('image-[0-9][0-9][0-9]/*')):
+        seen = set()
+        other_game = matched = False
+        for row in manifest['images']:
+            if not isinstance(row, dict):
+                raise Conflict('工作区镜像信息无效')
+            image, leaf = row.get('prefix'), row.get('leaf')
+            if (not isinstance(image, str) or not re.fullmatch(r'image-[0-9]{3,}', image)
+                    or not isinstance(leaf, str) or not leaf or leaf.endswith(('.', ' '))
+                    or re.search(r'[\\/:*?"<>|\x00-\x1f]', leaf)):
+                raise Conflict('工作区镜像路径无效')
+            folder = self.root / image / leaf
+            if folder in seen:
+                raise Conflict('工作区镜像路径重复')
+            seen.add(folder)
+            title = str(row.get('titleId') or '').strip().upper()
+            if title and title not in TITLE_IDS:
+                other_game = True
+                continue
             if not safe(self.root, folder) or not folder.is_dir():
-                continue
-            image = folder.parent.name
-            row = images.get(image, {})
-            if images and row.get('leaf') != folder.name:
-                continue
-            if row.get('titleId') and row['titleId'] not in TITLE_IDS:
+                self.issues.append(f'{image} · 找不到可用的镜像目录，请检查备份是否已完整导入')
                 continue
             meta = metadata(self.root, folder)
-            if meta.get('TITLE_ID') and meta['TITLE_ID'] not in TITLE_IDS:
+            sfo_title = str(meta.get('TITLE_ID') or '').strip().upper()
+            if sfo_title and sfo_title not in TITLE_IDS:
+                other_game = True
                 continue
+            if not title and not sfo_title:
+                self.issues.append(f'{image} · 缺少游戏 ID，无法确认是 GTA VI 存档')
+                continue
+            if title and sfo_title and title != sfo_title:
+                self.issues.append(f'{image} · 清单和存档的游戏 ID 不一致')
+                continue
+            matched = True
             for f in sorted(folder.iterdir()):
                 if not re.fullmatch(r'SARC[0-9]+|memory\.dat', f.name, re.I):
                     continue
@@ -133,6 +160,11 @@ class Workspace:
                 self.slots.append(dict(info, file=name, inner=f.name, subtitle=f'{subtitle} · {image}',
                     savedAt=savetimes.from_params(meta.get('PARAMS')), sizeLimit=savedit.AUTOSAVE_MAX if auto else None,
                     modified=False, applied=None, changes=[], _bytes=data, _path=f))
+        if not self.slots and not self.issues:
+            if other_game and not matched:
+                self.issues.append('游戏不匹配，请选择受支持的 PS5 版 GTA VI 备份')
+            else:
+                self.issues.append('备份中未找到剧情存档槽，请检查是否只有系统数据')
 
     def public(self):
         return dict(selectionId=self.version, issues=self.issues, hasSession=bool(self.slots),

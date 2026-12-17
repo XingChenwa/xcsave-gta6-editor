@@ -5,11 +5,15 @@
   "name": "GTA VI · 剧情存档编辑器",
   "shortName": "GTA VI",
   "subtitle": "剧情模式 · PS5",
-  "version": "1.0.2",
-  "minHostVersion": "0.7.8-desktop-beta.23",
+  "version": "1.0.3",
+  "minHostVersion": "0.1.0",
+  "homepage": "https://github.com/XingChenwa/xcsave-gta6-editor",
   "description": "直接编辑工作区里的 GTA VI 剧情存档。支持多槽、资金、车库、衣柜、角色、进度和统计等。Save Garage 非官方修改版。",
   "authors": [
-    "GTA VI 剧情存档编辑器（非官方适配）",
+    {
+      "name": "XingChenwa（XC Save 适配）",
+      "url": "https://github.com/XingChenwa"
+    },
     {
       "name": "NotHGM（原作）",
       "url": "https://github.com/NotHGM/save-garage"
@@ -25,6 +29,13 @@
     "PPSA38500",
     "PPSA29660"
   ],
+  "gameNames": {
+    "PPSA01547": "Grand Theft Auto VI",
+    "PPSA38500": "Grand Theft Auto VI",
+    "PPSA29660": "Grand Theft Auto VI"
+  },
+  "workspaceMode": "required",
+  "capabilities": ["edit", "inspect", "verify"],
   "ui": "web",
   "entry": {
     "type": "external",
@@ -38,6 +49,8 @@
     "readyTimeoutSeconds": 60
   },
   "assets": {
-    "cover": "assets/cover.svg"
+    "cover": "assets/cover.svg",
+    "hero": "ui/art/extra-vice-city-sign-1600.webp",
+    "icon": "ui/art/lucia-avatar-256.webp"
   }
 }

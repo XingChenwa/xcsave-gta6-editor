@@ -1,4 +1,6 @@
-# GTA VI · 剧情存档编辑器 1.0.2
+# GTA VI · 剧情存档编辑器 1.0.3
+
+1.0.3 支持新版 XC Save 模块商店，提供封面、详情横幅、工具图标和三个地区版本的游戏名称。模块需要关联 PS5 备份，提供编辑、解析和写入校验。游戏编号匹配忽略大小写。
 
 1.0.2 恢复角色立绘、头像、车辆、车牌及物品插图，保留总览的四张离线 NPC 头像。图片来源和署名见 [原项目图片说明](ui/art/CREDITS.md)。游戏图像版权归原权利人所有，不包含在代码的 GPL 许可内。
 
@@ -6,19 +8,19 @@
 
 Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)
 
-本模块是 Save Garage 的非官方修改版，未经 NotHGM 制作、审核或支持。2026-12-17 基于 [1.63.1 源码](https://github.com/NotHGM/save-garage/tree/bdf5ee11473de15ad15945500dda6b21f650323a) 提取第五步 Edit，改为 [XC Save](https://xcsave.q2.hk/docs/index.html) API 2 内嵌模块。修改版的 Python 与 JS 源码随包提供。许可及署名见 LICENSE、NOTICE 和 CREDITS.md，适用 GPL v3 及 NOTICE 附加条款。Python 3.12.10 Windows x64 嵌入版随包提供，许可见 runtime/LICENSE.txt。
+本模块是 Save Garage 的非官方修改版，未经 NotHGM 制作、审核或支持。2026-12-17 基于 [1.63.1 源码](https://github.com/NotHGM/save-garage/tree/bdf5ee11473de15ad15945500dda6b21f650323a) 提取第五步 Edit，改为 [XC Save](https://betasave.xiaohaweb.com/docs/index.html) API 2 内嵌模块。修改版的 Python 与 JS 源码随包提供。许可及署名见 LICENSE、NOTICE 和 CREDITS.md，适用 GPL v3 及 NOTICE 附加条款。Python 3.12.10 Windows x64 嵌入版随包提供，许可见 runtime/LICENSE.txt。
 
 ## 安装
 
-1. 使用 Windows x64 版 XC Save 0.7.8-desktop-beta.23 或更高版本。
+1. 使用 Windows x64 版 XC Save 0.1.0 或更高版本。更新前先保存并停止编辑器。
 2. 在「开发者接入 → 打开模块目录」下新建 gta6-story-editor 文件夹，将 ZIP 内容解压到该文件夹。确认文件层级为 gta6-story-editor/module.json。
-3. 在游戏库刷新。选择已解密的 GTA VI 存档工作区，打开「GTA VI · 剧情存档编辑器」。未选择工作区时只显示提示。
+3. 在「模块商店 → 已安装」刷新。从游戏库选择 GTA VI 的对应地区版本和备份，或在存档库打开已导入的 PS5 备份，选择「GTA VI · 剧情存档编辑器」。只有加密镜像时，请先在 XC Save 完成导入。
 4. 在顶部选择槽位。可以跨槽编辑，用底部修改清单复核，或撤销当前槽的未保存修改。点击「保存全部到工作区」并确认。保存后重新载入文件，关闭或停止前请确认保存成功。切换工作区前请先停止模块。
 5. 需要传回时，回到 XC Save 检查差异并确认。请保留宿主原始备份，先在手动槽测试少量修改。自动存档可能在游戏下次保存时被覆盖。
 
 ## 范围
 
-- PS5 剧情模式，匹配 PPSA01547、PPSA38500、PPSA29660。读取 workspace/image-NNN/槽目录/ 下以 JSAV 开头的 SARC 数字文件和 memory.dat。不解析 ASAV 加密容器和整包 ZIP。
+- PS5 剧情模式，匹配 PPSA01547、PPSA38500、PPSA29660。核对工作区 ID，仅从 workspace.json 列出的镜像目录读取以 JSAV 开头的 SARC 数字文件和 memory.dat。不解析 ASAV 加密容器和整包 ZIP。
 - 包含总览、金钱、武器和弹药、消耗品、衣橱和装备、NPC 换装、身体滑块、车库、统计、完成度、任务、世界、传送、全部统计、存档数据、奖杯、问题修复。任务等部分页面按上游设计只读。具体选项取决于存档分区、进度及上游校验。
 - 仅提供本地编辑。配对、登录、解密、下载、备份、加密和传回均由宿主负责。运行时仅在宿主分配的 127.0.0.1 端口提供服务。未包含自动更新、在线 3D 模型、本机模型导入、服装截图管理和跨会话草稿。少量原作提示保留英文或原应用流程用语。页面中的平台测试标记沿用原作记录。
 - 只提交修改过的文件。工作区清单和文件内容发生冲突时拒绝覆盖。写入前先验证所有更改，用同目录临时文件替换并回读，常规写入异常时尝试回滚。突然断电或强制终止可能中断多文件写入。不会重写 workspace.json、原始包、param.sfo、chives.dat 或修改主机。车库预设由模块数据目录保存。

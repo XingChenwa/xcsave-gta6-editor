@@ -24687,11 +24687,12 @@ async function commitChanges() {
 async function init() {
   const params=new URLSearchParams(location.search);
   S.state=await api('/api/state');
-  $('#issues').textContent=S.state.issues.join(' · ');
   if(!S.state.slots.length) {
-    main.innerHTML='<section class="title-card"><h1>没有可编辑的剧情存档</h1><p>请在 XC Save 选择已解密的 GTA VI 工作区，再重新启动本模块。支持手动槽 SARC 和自动槽 memory.dat 的 JSAV 文件。</p></section>';
+    const message=S.state.issues.length ? S.state.issues.join('。') : '请在 XC Save 的游戏库中选择 GTA VI 和对应备份，或从存档库打开已导入的 PS5 备份。';
+    main.innerHTML='<section class="title-card"><h1>没有可编辑的剧情存档</h1><p>'+esc(message)+'</p><p>支持已解密的 JSAV 手动槽（SARC）和自动槽（memory.dat）。切换备份前请停止编辑器。</p></section>';
     return;
   }
+  $('#issues').textContent=S.state.issues.join(' · ');
   S.slot=slotOf(params.get('slot'))?.file||S.state.slots[0].file;
   S.tab=SECTIONS.some(([id])=>id===params.get('tab'))?params.get('tab'):'overview';
   for(const s of S.state.slots) {
