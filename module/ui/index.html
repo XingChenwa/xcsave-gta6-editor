@@ -29,6 +29,7 @@
 <select id="slots" aria-label="切换存档槽" disabled></select>
 </header>
 <div id="issues" role="status"></div>
+<p id="local-only" class="note" data-no-i18n hidden>本地副本未关联主机。保存后如需传回，请在原 PS5 备份中选择「导入替换」，预览并确认传回。</p>
 <main id="main" tabindex="-1">正在读取工作区…</main>
 <footer data-no-i18n><p id="ga-live" class="vh"></p>
 <p>Based on Save Garage by NotHGM (<a href="https://github.com/NotHGM/save-garage">https://github.com/NotHGM/save-garage</a>)</p>
@@ -43,7 +44,7 @@
 <dialog id="confirm-save" aria-labelledby="ask">
 <h2 id="ask">保存全部修改？</h2>
 <p id="summary"></p>
-<p>将更新上述槽位的工作区文件。原始备份不变，传回需在 XC Save 中确认。</p>
+<p id="save-target">将按每个存档的原格式写回工作区。原始备份不变，传回需在 XC Save 中确认。</p>
 <p id="risk">包含统计或底层数据修改，错误的数值可能导致存档无法加载。</p>
 <div class="xc-row"><button id="cancel-save" class="btn">继续编辑</button><button id="apply" class="btn primary">确认保存</button></div>
 </dialog>

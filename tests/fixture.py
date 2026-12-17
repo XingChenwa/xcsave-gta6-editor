@@ -3,16 +3,24 @@ import json, struct
 import money as M
 
 def container(sections):
-    """JSAV bytes from [(section hash, section text)], in that order, padded to 16 bytes."""
-    head = bytearray(b'JSAV' + struct.pack('<III', 3, len(sections), 0) + b'\0' * (20 * len(sections)))
-    entries = []
-    for h, text in sections:
-        entries.append([h, 1, 0, len(head), len(text)])
-        head += text
-    out = bytearray(head)
-    for i, e in enumerate(entries):
-        struct.pack_into('<IIIII', out, 16 + 20 * i, *e)
-    out += b'\0' * ((-len(out)) % 16)
+    """Construct a complete JSAV v3 envelope, including index and both block arrays."""
+    code, script = [], []
+    for key, text in sections:
+        (script if '$0x24d043f2' in json.loads(text) else code).append((key, text))
+    if not script:
+        script.append((1,b'{"$0x24d043f2":{"$0x00000001":{}}}'))
+    out=bytearray(struct.pack('<4sIII',b'JSAV',3,len(code),len(script))+bytes(20*(len(code)+len(script))))
+    idx=16
+    for prefix, entries in [(b'{"CodeSaveBlocks":[',code),(b'],"ScriptSaveBlocks":[',script)]:
+        out += prefix
+        for i,(key,text) in enumerate(entries):
+            if i:
+                out += b','
+            struct.pack_into('<IIIII',out,idx,key,1,0,len(out),len(text))
+            idx+=20
+            out+=text
+    out+=b']}'
+    out+=M.jsav_padding(len(out))
     return bytes(out)
 
 def col(kind, vals):
@@ -71,7 +79,7 @@ def sample():
     b = save((5000,100), banks=(10000,None), names=names,
              stats=[(BANK,1,10000),(CASH,1,5000),(BOTH,1,15000),(9,1,37)])
     ents, secs, *_ = M._load(b)
-    sections = [(e[0], sec) for e,sec in zip(ents,secs)]
+    sections = [(e[0], sec) for e,sec in zip(ents,secs) if e[0]!=1]
     clock = dict(zip(w.K.values(), [13,15,0,7,8,2026]))
     for key, obj in [(w.SIMPLE,clock),(w.PERSIST,clock),(w.PED,{w.HEALTH:90.0}),(w.LOOKS,{w.OUTFITS:{}})]:
         sections.append((key,json.dumps({w.CODE:{'$0x%08x'%key:obj}},separators=(',',':')).encode()))

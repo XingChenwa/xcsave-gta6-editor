@@ -20,6 +20,10 @@ for (let i=0; i<source.length; i++) {
       .replace('!wdSalonConfirm(', '!await wdSalonConfirm(');
   }
   source[i]=source[i].replace(/^  function (gbAsk|mmEveryAll|mmGxAct|mmWheelEvery|mmLivOffAll|pmAct|onGarage)\(/,'  async function $1(');
+  // A multi-ASAV commit can outlast the upstream timeout. Wait for the server's write result.
+  if(source[i].includes('await fetch(path, {method:')) {
+    source[i]=source[i].replace('signal: AbortSignal.timeout(90000)',"signal: path === '/api/patch-many' ? undefined : AbortSignal.timeout(90000)");
+  }
   if([17250,31451].includes(i+1)) source[i]=source[i].replace('e =>','async e =>');
   if(i+1>=6414 && (i+1<25250 || i+1===32551 || i+1===32564)) {
     source[i]=source[i].replace(/\bconfirm\(/g,'await xcAsk(').replace('!gbAsk(s.file)','!await gbAsk(s.file)');

@@ -10,6 +10,7 @@ Copy-Item tools/package*.json .work/
 npm ci --prefix .work --ignore-scripts
 python -B tests/test_sync.py
 python -B tests/test_workspace.py
+python -B tests/test_containers.py
 python -B tests/test_gallery.py
 python -B tools/package.py
 node tests/browser.cjs
@@ -20,8 +21,9 @@ node tests/browser.cjs
 设置 `$env:TEST_GALLERY='1'` 可额外抽查线上图片。桌面端接入测试需要本机 XC Save 源码和 Go，使用独立目录和合成存档。
 
 ```powershell
-python -B -c "import pathlib,sys; sys.path[:0]=['module/engine','tests']; import fixture; fixture.setup(pathlib.Path('.work/sample'))"
 ./tests/host.ps1 -HostDir '你的 desktop-wails 目录'
+$version = (Get-Content -Raw module/module.json | ConvertFrom-Json).version
+./tests/host.ps1 -HostDir '你的 desktop-wails 目录' -Archive "dist/gta6-story-editor-$version-windows-amd64.zip"
 ```
 
 ## 上游更新

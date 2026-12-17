@@ -5,6 +5,7 @@ import mimetypes
 import os
 from pathlib import Path
 import sys
+import threading
 import traceback
 from urllib.parse import urlsplit, unquote
 
@@ -64,6 +65,9 @@ class Handler(editor.EditorRoutes, BaseHTTPRequestHandler):
             return self._send(403, {'error':'origin'})
         if self.headers.get('Origin', 'http://'+host) != 'http://'+host:
             return self._send(403, {'error':'origin'})
+        if path == '/api/loading' and self.command == 'GET':
+            return self._send(200, {'loading': not self.server.loaded.is_set()})
+        self.server.loaded.wait()
         if self.command == 'POST':
             length = int(self.headers.get('Content-Length','0'))
             if not 0 < length <= 8*1024*1024 or self.headers.get_content_type() != 'application/json':
@@ -99,18 +103,26 @@ class Handler(editor.EditorRoutes, BaseHTTPRequestHandler):
     do_POST = do_HEAD = do_GET
 
 
+def load_workspace(service):
+    try:
+        service.workspace = Workspace(os.getenv('XCSAVE_WORKSPACE_PATH'),os.getenv('XCSAVE_WORKSPACE_ID'))
+    except Exception as e:
+        service.workspace = Workspace(None,None)
+        reason = str(e) if isinstance(e, Conflict) else '无法读取目录或清单，请检查备份和文件权限'
+        service.workspace.issues.append('无法载入工作区 · '+reason)
+    finally:
+        service.loaded.set()
+
+
 def main():
     editor.DATA = Path(os.environ['XCSAVE_MODULE_DATA_DIR'])
     editor.DATA.mkdir(parents=True,exist_ok=True)
     with ThreadingHTTPServer(('127.0.0.1',int(os.environ['XCSAVE_PORT'])),Handler) as service:
         service.gallery = Gallery(editor.UI/'gallery', editor.DATA/'images',
                                   online=online_images(os.getenv('XCSAVE_MODULE_CONFIG')))
-        try:
-            service.workspace = Workspace(os.getenv('XCSAVE_WORKSPACE_PATH'),os.getenv('XCSAVE_WORKSPACE_ID'))
-        except Exception as e:
-            service.workspace = Workspace(None,None)
-            reason = str(e) if isinstance(e, Conflict) else '无法读取目录或清单，请检查备份和文件权限'
-            service.workspace.issues.append('无法载入工作区 · '+reason)
+        # Serve the shell while the bundled Python runtime verifies potentially large ASAVs.
+        service.loaded = threading.Event()
+        threading.Thread(target=load_workspace, args=(service,), daemon=True).start()
         try:
             service.serve_forever()
         finally:

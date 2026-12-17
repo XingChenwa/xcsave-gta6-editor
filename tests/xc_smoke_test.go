@@ -11,11 +11,29 @@ import (
 )
 
 func TestXCStoryEditor(t *testing.T) {
-	t.Setenv("XCSAVE_MODULES_DIR", os.Getenv("XC_TEST_MODULES"))
+	archive := os.Getenv("XC_TEST_ARCHIVE")
+	if archive != "" {
+		t.Setenv("XCSAVE_MODULES_DIR", t.TempDir())
+	} else {
+		t.Setenv("XCSAVE_MODULES_DIR", os.Getenv("XC_TEST_MODULES"))
+	}
 	t.Setenv("XCSAVE_DATA_DIR", t.TempDir())
 	d := NewDesktop()
 	defer d.ShutdownExternalModules()
 	defer d.StopHostBridge()
+	if archive != "" {
+		p, err := d.InspectLocalModule(archive)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if p.ID != "gta6-story-editor" {
+			t.Fatal("unexpected module id")
+		}
+		if err := d.InstallLocalModule(p.Path, p.Digest); err != nil {
+			t.Fatal(err)
+		}
+		t.Log("Inspected and installed", p.Version)
+	}
 	d.ps5transfer.backupRootOverride = t.TempDir()
 	_, ws := writeTestRawWorkspace(t, d.ps5transfer.backupRootOverride, "smoke")
 	dst := filepath.Join(ws, "image-000", "sdimg_fake")
@@ -26,12 +44,14 @@ func TestXCStoryEditor(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dst, "sce_sys", "param.sfo"), sfo, 0600); err != nil {
 		t.Fatal(err)
 	}
-	raw, err := os.ReadFile(os.Getenv("XC_TEST_SAMPLE"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dst, "SARC0000"), raw, 0600); err != nil {
-		t.Fatal(err)
+	for _, name := range []string{"SARC0000", "memory.dat"} {
+		raw, err := os.ReadFile(filepath.Join(os.Getenv("XC_TEST_SAMPLE"), name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dst, name), raw, 0600); err != nil {
+			t.Fatal(err)
+		}
 	}
 	d.externalRuntime().openUI = func(p ModuleUIPresentation) error { return nil }
 	const id = "gta6-story-editor"
@@ -63,8 +83,9 @@ func TestXCStoryEditor(t *testing.T) {
 	}
 	defer resp.Body.Close()
 	b, _ := io.ReadAll(resp.Body)
-	if !bytes.Contains(b, []byte("SARC0000")) {
-		t.Fatalf("%s %s", s.URL, b)
+	if !bytes.Contains(b, []byte("SARC0000")) || !bytes.Contains(b, []byte("memory.dat")) ||
+		!bytes.Contains(b, []byte("ASAV")) || !bytes.Contains(b, []byte("JSAV")) {
+		t.Fatal("expected both story formats")
 	}
 	d.StopExternalModule(id)
 	if n, _ := d.ExternalModuleStatus(id); n.Running {

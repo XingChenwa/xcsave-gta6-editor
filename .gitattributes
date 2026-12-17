@@ -26,4 +26,5 @@ module/ui/vendor/** -text
 *.zip binary
 *.db binary
 *.bin binary
+*.asav binary
 *.glb binary

@@ -34,13 +34,13 @@ with ZipFile(archive,'w',ZIP_DEFLATED,compresslevel=7) as z:
 with ZipFile(archive) as z:
     assert z.testzip() is None
     assert meta['entry']['command'] in z.namelist()
-    assert 'module.json' in z.namelist()
+    assert {'module.json', 'engine/asav.py', 'engine/storycheck.py'} <= set(z.namelist())
     assert set(meta['gameNames']) == set(meta['titleIds'])
     assert meta['workspaceMode'] == 'required' and 'ps5' in meta['platforms']
     assert 'edit' in meta['capabilities']
     for role in ('cover','hero','icon'):
         assert z.getinfo(meta['assets'][role]).file_size > 0, role
-    assert not any(f.endswith(('workspace.json','chives.dat','memory.dat','.log','.env')) for f in z.namelist())
+    assert not any(f.lower().endswith(('.asav','.jsav','workspace.json','chives.dat','memory.dat','.log','.env')) for f in z.namelist())
 digest = hashlib.sha256(archive.read_bytes()).hexdigest()
 (out/(name+'.sha256')).write_text(f'{digest}  {archive.name}\n',encoding='ascii')
 print(archive, archive.stat().st_size, digest)

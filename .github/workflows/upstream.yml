@@ -71,6 +71,7 @@ jobs:
         run: |
           python -B tests/test_sync.py
           python -B tests/test_workspace.py
+          python -B tests/test_containers.py
           python -B tests/test_gallery.py
           python -B tools/package.py
           node tests/browser.cjs

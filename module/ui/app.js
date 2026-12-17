@@ -637,7 +637,7 @@ async function api(path, body) {
     let r;
     try {
       if (post) {
-        const res = await fetch(path, {method: 'POST', headers: {'Content-Type': binary ? 'application/octet-stream' : 'application/json'}, body: binary ? body : JSON.stringify(body), signal: AbortSignal.timeout(90000)});
+        const res = await fetch(path, {method: 'POST', headers: {'Content-Type': binary ? 'application/octet-stream' : 'application/json'}, body: binary ? body : JSON.stringify(body), signal: path === '/api/patch-many' ? undefined : AbortSignal.timeout(90000)});
         r = {ok: res.ok, text: await res.text()};
       } else r = await getOnce(path);
     } catch (err) { throw noAnswer(post ? 'POST' : 'GET', path, err); }
@@ -24987,7 +24987,7 @@ async function commitChanges() {
   if(!items.length) return;
   if(!$('#confirm-save').open){
     S.reviewOpen=true;renderPending();
-    $('#summary').textContent=changed().map(x=>x.subtitle).join('、');
+    $('#summary').textContent=changed().map(x=>x.subtitle+' · '+x.storageFormat).join('、');
     $('#risk').hidden=!items.some(x=>x.raw.length||x.stats.length);
     $('#confirm-save').showModal();return;
   }
@@ -24995,6 +24995,7 @@ async function commitChanges() {
   S.saving=true;document.body.inert=true;
   try {
     for(const x of items) if(x.outfitEditor && !await oeGate(x.slot)) return;
+    toast('正在校验并按原格式保存，请勿关闭编辑器…');
     const r=await api('/api/patch-many',{items,selectionId:S.state.selectionId});
     S.drafts={};
     location.replace('/?'+new URLSearchParams({slot:S.slot,tab:S.tab,saved:r.saved}));
@@ -25004,7 +25005,15 @@ async function commitChanges() {
 
 async function init() {
   const params=new URLSearchParams(location.search);
+  while((await api('/api/loading')).loading){
+    main.textContent='正在逐槽校验并读取存档，ASAV 解码可能需要一些时间…';
+    await new Promise(resolve=>setTimeout(resolve,600));
+  }
   S.state=await api('/api/state');
+  if(S.state.localOnly){
+    $('#local-only').hidden=false;
+    $('#save-target').textContent='将按原格式保存到本地副本。不会修改原始备份或自动传回主机。';
+  }
   const scope={slot:'单槽解密',game:'单游戏解密',all:'全部解密'}[S.state.decryptScope];
   if(scope){
     $('#scope').textContent=scope+' · 可编辑 '+S.state.slots.length+' 个存档槽';
@@ -25012,15 +25021,15 @@ async function init() {
   }
   $('#issues').textContent=S.state.issues.join('\n');
   if(!S.state.slots.length) {
-    const message=S.state.issues.length ? '请检查上方提示，修复或重新导入对应备份后再启动。不要从其他存档槽复制 param.sfo。' : '请在 XC Save 的游戏库中选择 GTA VI 和对应备份，或从存档库打开已导入的 PS5 备份。';
-    main.innerHTML='<section class="title-card"><h1>没有可编辑的剧情存档</h1><p>'+esc(message)+'</p><p>支持已解密的 JSAV 手动槽（SARC）和自动槽（memory.dat）。切换备份前请停止编辑器。</p></section>';
+    const message=S.state.issues.length ? '请按上方提示检查对应文件。缺少 chives.dat 也可能是正常情况，请勿从其他槽位复制文件。' : '请在 XC Save 的游戏库中选择 GTA VI 和对应备份，或从存档库打开已导入的 PS5 备份。';
+    main.innerHTML='<section class="title-card"><h1>没有可编辑的剧情存档</h1><p>'+esc(message)+'</p><p>支持 JSAV 和 ASAV 格式的手动槽（SARC）及自动槽（memory.dat）。切换备份前请停止编辑器。</p></section>';
     return;
   }
   S.slot=slotOf(params.get('slot'))?.file||S.state.slots[0].file;
   S.tab=SECTIONS.some(([id])=>id===params.get('tab'))?params.get('tab'):'overview';
   for(const s of S.state.slots) {
     seedDraft(s);
-    $('#slots').add(new Option(T(label(s))+' · '+s.subtitle,s.file));
+    $('#slots').add(new Option(T(label(s))+' · '+s.subtitle+' · '+s.storageFormat,s.file));
   }
   $('#slots').value=S.slot;
   await m3dLoad();
@@ -25029,7 +25038,7 @@ async function init() {
   renderMain();
   renderPending();
   if(params.get('saved')) {
-    toast('已写入工作区并回读校验。可在 XC Save 预览变更。','ok');
+    toast(S.state.localOnly?'已保存到本地副本并通过回读校验。':'已写入工作区并回读校验。可在 XC Save 预览变更。','ok');
     history.replaceState(null,'','/');
   }
 }
