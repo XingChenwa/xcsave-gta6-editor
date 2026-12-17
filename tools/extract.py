@@ -53,21 +53,21 @@ def mm_base_words(slot):
 
 '''
 code = code.replace('VERSION = "1.63.1"', 'VERSION = "' + pin['version'] + '"')
-code += part(140,141)+part(1715,1722)+part(3822,3879)
-code += part(4000,4005)+part(4053,4078)+part(4091,4313)
-code += part(4327,4386).replace('path, written = written_path(slot)\n    st = path.stat()', 'written = False').replace('path.read_bytes()', 'slot_bytes(slot)').replace(', str(path), st.st_size, st.st_mtime_ns','')
-code += part(4514,4544)+part(6185,6203)+part(5967,6082)
+code += part(140,141)+part(1715,1722)+part(3846,3903)
+code += part(4025,4030)+part(4078,4103)+part(4116,4340)
+code += part(4354,4418).replace('path, written = written_path(slot)\n    st = path.stat()', 'written = False').replace('path.read_bytes()', 'slot_bytes(slot)').replace(', str(path), st.st_size, st.st_mtime_ns','')
+code += part(4546,4576)+part(6226,6244)+part(5999,6123)
 code += '''
 class EditorRoutes:
     def editor_get(self, url):
         path = url.path
 '''
-code += part(10434,10568)+part(10585,10636)+part(10640,10724)+part(10737,10764)
+code += part(10479,10613)+part(10630,10681)+part(10685,10769)+part(10782,10809)
 code += '''        return self._send(404, {'error':'not_found'})
 
     def editor_post(self, path, body):
 '''
-code += textwrap.indent(textwrap.dedent(part(11182,11290)), ' '*8)
+code += textwrap.indent(textwrap.dedent(part(11227,11345)), ' '*8)
 code += "        return self._send(404, {'error':'not_found'})\n"
 (engine/'editor.py').write_text(code,encoding='utf8')
 def undefined(t):
@@ -113,3 +113,11 @@ strings = lang.read_text('utf8')
 strings = strings.replace("let saved = 'en'", "let saved = 'zh-CN'")
 strings = strings.replace("saved = localStorage.getItem(KEY) || 'en'", "saved = localStorage.getItem(KEY) || 'zh-CN'")
 lang.write_text(strings.replace("document.title = 'Save Garage'", "document.title = 'GTA VI · 剧情存档编辑器'").rstrip()+'\n\n', encoding='utf8')
+
+# Fill untranslated editor strings without overriding future upstream translations.
+zh = ui/'i18n/zh-CN.json'
+messages = zh.read_text('utf8')
+for key, translation in json.loads((ROOT/'tools/editor-zh.json').read_bytes()).items():
+    quoted = json.dumps(key, ensure_ascii=False)
+    messages = messages.replace(quoted + ': ' + quoted, quoted + ': ' + json.dumps(translation, ensure_ascii=False))
+zh.write_text(messages, encoding='utf8', newline='\n')

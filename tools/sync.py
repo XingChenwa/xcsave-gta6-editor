@@ -95,6 +95,8 @@ def main():
     data = json.loads(meta.read_bytes())
     base, number = data['version'].rsplit('.',1)
     data['version'] = f'{base}.{int(number)+1}'
+    readme = ROOT/'module/README.md'
+    changes[readme] = re.sub(r'^(# [^\n]+ )\d+\.\d+\.\d+', lambda m: m[1]+data['version'], changes[readme], count=1)
     changes[meta] = json.dumps(data, ensure_ascii=False, indent=2)+'\n'
     changes[PIN] = json.dumps(dict(commit=new,version=version),indent=2)+'\n'
     for path, content in changes.items():

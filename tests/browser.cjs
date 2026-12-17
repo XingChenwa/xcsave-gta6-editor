@@ -106,6 +106,23 @@ let browser;
         await pics.evaluateAll(ns=>Promise.all(ns.slice(0,6).map(i=>i.decode())));
         await outer.screenshot({path:'.work/clothing.png'});
       }
+      if(id==='wd-tab-clothing'){
+        await page.locator('[data-act="wd-cat"][data-cat="cosmetics"]').first().click();
+        const pick=page.locator('#panel input[data-wd-item]:enabled:not(:checked)').first();
+        await pick.waitFor({state:'attached',timeout:6000});
+        const key=await pick.getAttribute('data-wd-item');
+        const item=page.locator('#panel input[data-wd-item="'+key+'"]').first();
+        const prompt=page.locator('dialog.xc-ask[open]');
+        await item.evaluate(e=>e.click());
+        assert.match(await prompt.innerText(),/美发沙龙/);
+        await prompt.locator('button').first().click();
+        await page.waitForFunction(k=>!document.querySelector('input[data-wd-item="'+k+'"]').checked,key);
+        assert.equal(await page.locator('#pending').isVisible(),false);
+        await item.evaluate(e=>e.click());
+        await prompt.locator('button.primary').click();
+        await page.locator('#undo').click();
+        assert.equal(await page.locator('#pending').isVisible(),false);
+      }
       if (id==='ga-tab-merge') await page.locator('[data-act="st-exit"]:visible').first().click();
     }
   }

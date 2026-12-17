@@ -8,7 +8,7 @@ DATA = None
 def scrub(msg):
     return msg
 
-VERSION = "1.63.1"
+VERSION = "1.64.0"
 UI = Path(__file__).resolve().parents[1] / 'ui'
 STATE = {'session': True, 'slots': []}
 CACHE = {}
@@ -304,6 +304,8 @@ def slot_items(slot):
             out['storyBlock'] = None
         import weaponunlocks
         out['variantStates'] = weaponunlocks.status(b)     # owned weapon variants the locker won't equip yet (fixVariants)
+        import givetools
+        out['giveTools'] = givetools.read(b)
         try:
             import outfits
             out['outfits'], out['errors'] = outfits.read(b), {}
@@ -352,7 +354,8 @@ def slot_items(slot):
 def slot_looks_now(slot):
     """1.60.0 (npcnow, GitHub #337): the look each character has in the save as last written (written_path), for NPC
     swap's and Character looks' "Lucia now: ..." line and its warning: {'written': read from the edited copy,
-    'characters': {who: {'now', 'cacheMissing', 'problem'}}} (charlooks.read's fields). Until 1.60.0 the line read the
+    'characters': {who: {'now', 'cacheMissing', 'problem', 'shape', 'shapeAny'}}} (charlooks.read's fields;
+    'shape'/'shapeAny' added by shapesync-164 so the Body sliders panel reflects the save as last written). Until 1.60.0 the line read the
     save as downloaded, so after Save edits it still said "her own look" and players took the write as failed. Nothing
     is written. Cached per session, file, and the edited copy's size and time, so a new Save edits reads it again."""
     written = False
@@ -360,8 +363,12 @@ def slot_looks_now(slot):
     def build():
         import charlooks
         r = charlooks.read(slot_bytes(slot), lazy=True)
+        # shapesync-164 (GitHub #506): the body-slider kits the save holds as last written, so the Body sliders panel
+        # and its Copy code / per-row remove / clear-all / apply act on the effective shape (after a saved body/look
+        # swap), not the download's. 'shape' is {layer: kit} shape_now names; 'shapeAny' is any slider-layer kit at all.
         return {'written': written, 'characters': {w: {'now': c.get('now'), 'cacheMissing': bool(c.get('cacheMissing')),
-                                                       'problem': c.get('problem')}
+                                                       'problem': c.get('problem'), 'shape': c.get('shape') or {},
+                                                       'shapeAny': bool(c.get('shapeAny'))}
                                                    for w, c in (r.get('characters') or {}).items()}}
     return cached(('looksnow', slot['file']), build)
 
@@ -504,6 +511,10 @@ def patch_edits(body):
             raise ValueError('fixVariants must be true or false')
         if body['fixVariants']:
             edits['fixVariants'] = True
+    if body.get('giveTools'):
+        if not isinstance(body['giveTools'], dict):
+            raise ValueError('giveTools must be an object')
+        edits['giveTools'] = body['giveTools']
     if body.get('consumables'):                 # the Ammo tab's consumables, to the most a character carries (consumables.py)
         if not isinstance(body['consumables'], dict):
             raise ValueError('consumables must be an object')
@@ -519,7 +530,10 @@ def patch_edits(body):
     if body.get('outfitEditor'):                # the Custom Outfit Editor's saved-outfit slots (outfiteditor.py, experimental)
         if not isinstance(body['outfitEditor'], dict):
             raise ValueError('outfitEditor must be an object')
-        edits['outfitEditor'] = body['outfitEditor']
+        # 1.64.0 (noshow-164, GitHub #297): the save's platform, set here from the session, not the client. On Xbox a
+        # noshow='xbox' piece stays refused; on PS5/unknown the outfit's experimental switch may let it through. The
+        # client's top-level 'allowSlotClash' (slotclash-164, experimental slot-clash relax) rides through unchanged.
+        edits['outfitEditor'] = {**body['outfitEditor'], 'xbox': not is_ps5_session()}
     if body.get('equip'):                       # equip/unequip an item by hash (equip.py, experimental)
         if not isinstance(body['equip'], dict):
             raise ValueError('equip must be an object')
@@ -551,7 +565,9 @@ def patch_edits(body):
     if body.get('npcDress'):                    # clothes worn now over an NPC look (npcdress.py, 1.60.0, experimental)
         if not isinstance(body['npcDress'], dict):
             raise ValueError('npcDress must be an object')
-        edits['npcDress'] = body['npcDress']
+        # 1.64.0 (noshow-164, GitHub #297): the save's platform, set here from the session; a noshow='xbox' piece stays
+        # refused on Xbox, let through (with force) on a non-Xbox target.
+        edits['npcDress'] = {**body['npcDress'], 'xbox': not is_ps5_session()}
     if body.get('nails'):                       # the nail salon: keep one manicure/pedicure, or take them off (nails.py, experimental)
         if not isinstance(body['nails'], dict):
             raise ValueError('nails must be an object')
@@ -979,13 +995,23 @@ class EditorRoutes:
             if not slot:
                 raise Fail('bad_slot')
             b = slot_bytes(slot)
+            # 1.64.0 (noshow-164, GitHub #297): the save's platform, set here from the session (not the client), so
+            # the preview refuses a noshow='xbox' piece on Xbox and lets it through the experimental switch on PS5,
+            # exactly as the real write (patch_edits) does.
+            raw = body.get('edit') or {}
+            xbox = not is_ps5_session()
+            # 1.64.0 (slotclash-164): the client's top-level 'allowSlotClash' must ride through to the preview too,
+            # exactly as the real write (patch_edits) carries it, or oeGate's pre-save check keeps refusing a
+            # slot-clash outfit the write would allow. Passed through unchanged so _norm validates it (bad_request).
+            clash = {'allowSlotClash': raw['allowSlotClash']} if 'allowSlotClash' in raw else {}
+            edit = {**{w: v for w, v in raw.items() if w in outfiteditor.WHO}, 'xbox': xbox, **clash}
             try:
-                pieces = outfiteditor.check_pieces(b, body.get('edit'))
+                pieces = outfiteditor.check_pieces(b, edit)
             except _fl.FeatureError:
                 pieces = None
             try:
-                problems = outfiteditor.check(b, body.get('edit'))
-                _, plog = outfiteditor.apply(b, {w: {**v, 'acknowledgeUnverified': True} for w, v in (body.get('edit') or {}).items()})
+                problems = outfiteditor.check(b, edit)
+                _, plog = outfiteditor.apply(b, {**{w: {**v, 'acknowledgeUnverified': True} for w, v in raw.items() if w in outfiteditor.WHO}, 'xbox': xbox, **clash})
                 return self._send(200, {'problems': problems, 'preview': plog, 'pieces': pieces})
             except _fl.FeatureError as e:
                 return self._send(200, {'refused': str(e), 'detail': getattr(e, 'detail', None), 'field': getattr(e, 'field', None),

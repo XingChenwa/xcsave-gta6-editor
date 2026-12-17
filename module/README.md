@@ -1,4 +1,6 @@
-# GTA VI · 剧情存档编辑器 1.0.4
+# GTA VI · 剧情存档编辑器 1.0.5
+
+1.0.5 合入 Save Garage 1.64.0 的编辑器更新。新增身体滑块重置、衣柜美发沙龙风险确认和部分车辆的改装保护。保留 XC Save 三种解密范围、同槽校验、离线图片设置和多槽保存。
 
 1.0.4 适配 [PS5 单槽、单游戏和全部解密](https://betasave.xiaohaweb.com/docs/index.html#ps5-scope)。不依赖原槽位顺序，也不按镜像数量猜测范围。全部解密时仅识别受支持的 GTA VI 游戏编号。每个镜像须有自己的 sce_sys/param.sfo。缺失、无效或游戏编号不一致时会跳过该镜像，请通过 XC Save 重新导入该备份，切勿从其他槽位补文件。保存前会再次核对清单、同槽元数据和存档。
 
@@ -12,7 +14,7 @@
 
 Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)
 
-本模块是 Save Garage 的非官方修改版，未经 NotHGM 制作、审核或支持。2026-12-17 基于 [1.63.1 源码](https://github.com/NotHGM/save-garage/tree/bdf5ee11473de15ad15945500dda6b21f650323a) 提取第五步 Edit，改为 [XC Save](https://betasave.xiaohaweb.com/docs/index.html) API 2 内嵌模块。修改版的 Python 与 JS 源码随包提供。许可及署名见 LICENSE、NOTICE 和 CREDITS.md，适用 GPL v3 及 NOTICE 附加条款。Python 3.12.10 Windows x64 嵌入版随包提供，许可见 runtime/LICENSE.txt。
+本模块是 Save Garage 的非官方修改版，未经 NotHGM 制作、审核或支持。2026-12-17 基于 [1.64.0 源码](https://github.com/NotHGM/save-garage/tree/81bd97797038f153862b645191b6e7fe57ac8841) 提取第五步 Edit，改为 [XC Save](https://betasave.xiaohaweb.com/docs/index.html) API 2 内嵌模块。修改版的 Python 与 JS 源码随包提供。许可及署名见 LICENSE、NOTICE 和 CREDITS.md，适用 GPL v3 及 NOTICE 附加条款。Python 3.12.10 Windows x64 嵌入版随包提供，许可见 runtime/LICENSE.txt。
 
 ## 安装
 

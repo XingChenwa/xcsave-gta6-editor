@@ -12,6 +12,7 @@ sys.path[:0] = [str(base), str(base/'engine')]
 from workspace import Workspace, Conflict
 import fixture
 import garage
+import charlooks
 import world
 
 
@@ -52,6 +53,16 @@ class WorkspaceTests(unittest.TestCase):
         after=self.files()
         self.assertEqual(self.before.keys(),after.keys())
         self.assertEqual({p for p in self.before if self.before[p]!=after[p]}, {s['_path'] for s in loaded.slots})
+
+    def test_block_unsafe_boost(self):
+        for model in ['firetruk2','wheelchair']:
+            with self.assertRaisesRegex(garage.fl.FeatureError, 'mod_boost_crash'):
+                garage._check_mods(garage.J(model), [('boost',1)], force=True)
+
+    def test_reset_only_slider_layers(self):
+        slider=next(k for k,v in charlooks.SHAPE_LAYER.items() if v in charlooks.SLIDER_LAYERS)
+        other=('unrelated',0)
+        self.assertEqual(charlooks.reset_shape('lucia',[(slider,0),other]),[other])
 
     def test_external_change(self):
         body=self.body()

@@ -1,0 +1,14 @@
+{
+  "Also try to load it on when the save opens (experimental)": "加载存档时尝试直接穿上（实验性）",
+  "This only works for a piece the character already owns; clothes only NPCs wear are left for you to put on in the game. A console may still not show it, so keep a backup.": "仅适用于角色已经拥有的单品。NPC 专属服饰仍需要在游戏内穿上。主机上可能无法显示，请保留备份。",
+  "This piece belongs to a character’s look (a face, hair or body piece an NPC wears), not clothes, so it can’t be worn even with NPC-only clothes turned on. Any clothes in the same outfit were still put on.": "这件物品属于 NPC 的面部、发型或身体外观，即使开启 NPC 专属服饰也无法穿戴。同一套装中的其他服饰仍会穿上。",
+  "Adding more hair, make-up or tattoos than your current style can break the in-game salon, so hair, make-up and nail colours stop applying: they show a tick at the salon and mirror but none goes on.": "额外添加发型、妆容或纹身可能导致游戏内的美发沙龙失效。届时，沙龙和镜子里的发型、妆容和指甲颜色即使显示已选中，也可能无法生效。",
+  "If that happens, use the Remove hair, make-up and tattoos button under Tools and hair, then buy them again in the game.": "如果遇到这个问题，请在「工具和头发」中移除发型、妆容和纹身，再回到游戏中重新购买。",
+  "To change your hair, the Story hairstyle picker writes the look safely. Go on?": "如需更换发型，建议使用剧情发型选择器。仍要继续吗？",
+  "Vicki": "Vicki",
+  "Vicki’s street look": "Vicki 的街头造型",
+  "Vicki’s beach look": "Vicki 的海滩造型",
+  "The character’s own clothes from the game, worn in the game but not sold in a shop. The wardrobe cannot put them together, so the game may drop them.": "这是角色在游戏中穿着的非卖品。衣柜无法组合这些服饰，读取存档时游戏可能会移除它们。",
+  "Let two pieces share one part of the body": "允许同一部位叠穿两件单品",
+  "Lets you keep both pieces that go on the same part of the body, like fishnets under a thong or a second layer of socks, instead of one knocking the other off. The game may not show an outfit that has two pieces on one part of the body on a console, so keep a backup. Every other check still applies.": "允许在同一部位保留两件单品，例如叠穿两双袜子。主机上可能无法显示该套装，请先备份。其他检查仍然生效。"
+}

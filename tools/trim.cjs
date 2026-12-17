@@ -5,13 +5,13 @@ const acorn = require('../.work/node_modules/acorn');
 const scope = require('../.work/node_modules/eslint-scope');
 const source = fs.readFileSync('.work/upstream/ui/app.js','utf8').split(/\r?\n/);
 // Drop local photo storage, desktop model import and help for unrelated steps.
-for (const [a,b] of [[8497,8500],[13691,13692],[13892,13898],[14157,14167],
-                     [21158,21158],[21179,21179],[22702,22707],[23043,23044],
-                     [29301,29301],[29312,29314],[32870,32870]]) source.fill('',a-1,b);
-source[8496]="    const photoBtns = '';";
-source[13891]="    const artTip = '';";
-source[23042]="    if(at==='brand') return '';";
-source[29313]="  ];";
+for (const [a,b] of [[8539,8542],[14005,14006],[14206,14212],[14471,14481],
+                     [21508,21508],[21529,21529],[23052,23057],[23393,23394],
+                     [29655,29655],[29666,29668],[33242,33242]]) source.fill('',a-1,b);
+source[8538]="    const photoBtns = '';";
+source[14205]="    const artTip = '';";
+source[23392]="    if(at==='brand') return '';";
+source[29667]="  ];";
 // XC Save embeds without allow-modals. Await a dialog in the same frame.
 const salonPrompt = source.some(line=>line.includes('function wdSalonConfirm('));
 for (let i=0; i<source.length; i++) {
@@ -20,19 +20,19 @@ for (let i=0; i<source.length; i++) {
       .replace('!wdSalonConfirm(', '!await wdSalonConfirm(');
   }
   source[i]=source[i].replace(/^  function (gbAsk|mmEveryAll|mmGxAct|mmWheelEvery|mmLivOffAll|pmAct|onGarage)\(/,'  async function $1(');
-  if([16923,31087].includes(i+1)) source[i]=source[i].replace('e =>','async e =>');
-  if(i+1>=6400 && (i+1<24900 || i+1===32179 || i+1===32192)) {
+  if([17250,31451].includes(i+1)) source[i]=source[i].replace('e =>','async e =>');
+  if(i+1>=6414 && (i+1<25250 || i+1===32551 || i+1===32564)) {
     source[i]=source[i].replace(/\bconfirm\(/g,'await xcAsk(').replace('!gbAsk(s.file)','!await gbAsk(s.file)');
   }
 }
 const lines = (a,b) => source.slice(a-1,b).join('\n')+'\n';
 const opts = {ecmaVersion:2024, ranges:true, locations:true,sourceType:'script'};
-const body = acorn.parse(lines(1,33066), opts).body.at(-1).expression.callee.body.body;
+const body = acorn.parse(lines(1,33439), opts).body.at(-1).expression.callee.body.body;
 const at = node => node.loc.start.line;
-const keepEvent = n => (n>=2450 && n<=2672) || (n>=5500 && n<=28229) || (n>=32593 && n<=32627) || (n>=32643 && n<=33021 && n!==32694);
+const keepEvent = n => (n>=2455 && n<=2677) || (n>=5514 && n<=28581) || (n>=32965 && n<=32999) || (n>=33015 && n<=33394 && n!==33066);
 const shim = fs.readFileSync('tools/shell.js','utf8');
 const stubs = new Set(acorn.parse(shim,opts).body.flatMap(n=>n.id?[n.id.name]:n.declarations?.map(d=>d.id.name)||[]));
-const str = lines(1,33066);
+const str = lines(1,33439);
 let chunks = [];
 for (const n of body) {
   const a=at(n);
@@ -42,23 +42,23 @@ for (const n of body) {
     if (n.id?.name==='paCard') {
       txt=txt.replace('paAv(id, name)', "npcfFace({name, model: 'cs_'+id}, paAv(id, name))");
     }
-    if(a===2679) txt=lines(2679,2681)+
-      '    const key = [S.slot,S.tab].join("/");\n'+lines(2704,2712)+
-      '    main.innerHTML = viewEdit();\n'+lines(2715,2715)+lines(2725,2725)+lines(2727,2754)+lines(2756,2756);
-    if(a===29509) txt=lines(29509,29515)+'      '+source[29515].split("$"+"{group('net'")[0]+'</div>' + String.fromCharCode(96)+';\n  }';
-    if(a===1714) txt=lines(1714,1724)+'    copyTo:{}};';
-    if(a===1833) txt="const isAuto = s => !!s.sizeLimit;";
+    if(a===2684) txt=lines(2684,2686)+
+      '    const key = [S.slot,S.tab].join("/");\n'+lines(2709,2717)+
+      '    main.innerHTML = viewEdit();\n'+lines(2720,2720)+lines(2730,2730)+lines(2732,2759)+lines(2761,2761);
+    if(a===29863) txt=lines(29863,29869)+'      '+source[29869].split("$"+"{group('net'")[0]+'</div>' + String.fromCharCode(96)+';\n  }';
+    if(a===1719) txt=lines(1719,1729)+'    copyTo:{}};';
+    if(a===1838) txt="const isAuto = s => !!s.sizeLimit;";
     chunks.push(txt);
-  } else if ((keepEvent(a) && n.type==='ExpressionStatement') || [7538,7720,7791].includes(a)) {
+  } else if ((keepEvent(a) && n.type==='ExpressionStatement') || [7576,7758,7829].includes(a)) {
     let txt=str.slice(n.start,n.end);
-    if(a===32596) txt=lines(32596,32598)+lines(32608,32621);
-    if(a===32742) txt=lines(32742,32744)+lines(32746,32837);
-    if(a===32839) txt=lines(32839,32840)+lines(32842,32842)+lines(32848,32973)+lines(32979,32996);
+    if(a===32968) txt=lines(32968,32970)+lines(32980,32993);
+    if(a===33114) txt=lines(33114,33116)+lines(33118,33209);
+    if(a===33211) txt=lines(33211,33212)+lines(33214,33214)+lines(33220,33346)+lines(33352,33369);
     chunks.push(txt);
   }
 }
-chunks.push(lines(31005,31005)+lines(31074,31077)+lines(31080,31093)+lines(31258,31258)+lines(31276,31276)+lines(31125,31145)+lines(31497,32417)+'\n  });');
-chunks.push('function changes(s) {\nconst st=S.state,d=draftOf(s.file);\n'+lines(30828,30940)+'return list;\n}');
+chunks.push(lines(31369,31369)+lines(31438,31441)+lines(31444,31457)+lines(31622,31622)+lines(31640,31640)+lines(31489,31509)+lines(31861,32789)+'\n  });');
+chunks.push('function changes(s) {\nconst st=S.state,d=draftOf(s.file);\n'+lines(31190,31304)+'return list;\n}');
 chunks.push(shim);
 const code='(()=>{\n'+chunks.join('\n\n').replace('gaCarImg(key, cls)', 'gaCarImg(key, cls, carFallback(m))')+'\n})();';
 fs.writeFileSync('.work/combined.js',code);
