@@ -5,7 +5,7 @@
   "name": "GTA VI · 剧情存档编辑器",
   "shortName": "GTA VI",
   "subtitle": "剧情模式 · PS5",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "minHostVersion": "0.1.0",
   "homepage": "https://github.com/XingChenwa/xcsave-gta6-editor",
   "description": "直接编辑工作区里的 GTA VI 剧情存档。支持多槽、资金、车库、衣柜、角色、进度和统计等。Save Garage 非官方修改版。",
@@ -35,6 +35,13 @@
     "PPSA29660": "Grand Theft Auto VI"
   },
   "workspaceMode": "required",
+  "permissions": [
+    "读取所选工作区内 GTA VI 镜像的存档和同槽 param.sfo",
+    "仅写入用户确认修改的剧情存档文件",
+    "通过本机回环端口显示编辑器",
+    "在模块数据目录保存图片缓存和车库预设",
+    "按需从 savegarage.dev 加载公开图片，可在模块设置中关闭"
+  ],
   "capabilities": ["edit", "inspect", "verify"],
   "ui": "web",
   "entry": {

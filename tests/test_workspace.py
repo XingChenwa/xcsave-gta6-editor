@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -103,6 +104,7 @@ class WorkspaceTests(unittest.TestCase):
         path=self.root/'workspace.json'
         doc=json.loads(path.read_text())
         for title in ['ppsa01547','Ppsa38500','PPSA29660']:
+            fixture.write_sfo(self.b['_path'].parent,title.upper())
             row=dict(doc['images'][1],titleId=title)
             path.write_text(json.dumps(dict(id='smoke',images=[row])))
             w=Workspace(self.root,'smoke')
@@ -128,6 +130,75 @@ class WorkspaceTests(unittest.TestCase):
         path.write_text(json.dumps(dict(doc,images=[row,row])))
         with self.assertRaises(Conflict):
             Workspace(self.root,'smoke')
+
+    def test_last_slot_renumbered(self):
+        leaf='sdimg_SAVEDATASARC0015'
+        folder=self.root/'image-000'/leaf
+        folder.mkdir()
+        fixture.write_sfo(folder)
+        (folder/'SARC0015').write_bytes(fixture.sample())
+        path=self.root/'workspace.json'
+        row=dict(index=0,prefix='image-000',leaf=leaf,titleId='PPSA01547')
+        for extra in [{},{'decryptScope':'slot'}]:
+            path.write_text(json.dumps(dict(id='smoke',images=[row],**extra)))
+            w=Workspace(self.root,'smoke')
+            self.assertEqual(w.public()['decryptScope'],extra.get('decryptScope'))
+            self.assertEqual([s['inner'] for s in w.slots],['SARC0015'])
+            self.assertEqual(w.slots[0]['_path'],folder/'SARC0015')
+        # A single selected image can also contain more than one progress file.
+        (folder/'memory.dat').write_bytes(fixture.sample())
+        self.assertEqual(len(Workspace(self.root,'smoke').slots),2)
+
+    def test_sfo_required_per_image(self):
+        path=self.root/'workspace.json'
+        doc=json.loads(path.read_text())
+        path.write_text(json.dumps(dict(doc,decryptScope='game')))
+        folder=self.a['_path'].parent
+        sfo=folder/'sce_sys'/'param.sfo'
+        mismatched=fixture.write_sfo(folder,'PPSA29660').read_bytes()
+        for data in [b'',b'broken',mismatched[:-2],mismatched,None]:
+            if data is None:
+                sfo.unlink()
+            else:
+                sfo.write_bytes(data)
+            w=Workspace(self.root,'smoke')
+            self.assertEqual(w.scope,'game')
+            self.assertEqual([s['inner'] for s in w.slots],['memory.dat','SARC0001'])
+            self.assertIn('image-000 / sce_sys/param.sfo',w.issues[0])
+        path.write_text(json.dumps(dict(doc,images=doc['images'][:1])))
+        self.assertFalse(Workspace(self.root,'smoke').slots)
+
+    def test_sfo_change_blocks_batch(self):
+        body=self.body()
+        fixture.write_sfo(self.b['_path'].parent,'PPSA38500')
+        before=self.files()
+        with self.assertRaisesRegex(Conflict,'param.sfo'):
+            self.ws.commit(body)
+        self.assertEqual(before,self.files())
+
+    def test_all_same_leaf_only_target_changes(self):
+        path=self.root/'workspace.json'
+        row=json.loads(path.read_text())['images'][0]
+        rows=[row]
+        for prefix,title in [('image-003','PPSA99999'),('image-004','PPSA01547')]:
+            dest=self.root/prefix/row['leaf']
+            shutil.copytree(self.a['_path'].parent,dest)
+            fixture.write_sfo(dest,title)
+            rows.append(dict(row,prefix=prefix,titleId=title))
+        (dest/'extra').mkdir()
+        (dest/'extra'/'unknown.dat').write_bytes(b'untouched')
+        path.write_text(json.dumps(dict(id='smoke',images=rows,decryptScope='all')))
+        w=Workspace(self.root,'smoke')
+        self.assertEqual(len(w.slots),2)
+        self.assertEqual(w.scope,'all')
+        self.assertFalse(w.issues)
+        before=self.files()
+        w.commit(dict(selectionId=w.version,items=[self.cash(w.slots[1],6400)]))
+        reopened=Workspace(self.root,'smoke')
+        self.assertEqual(fixture.item(reopened.slots[1]['_bytes'],0,'cash')['value'],6400)
+        after=self.files()
+        self.assertEqual(before.keys(),after.keys())
+        self.assertEqual([p for p in before if before[p]!=after[p]],[dest/'SARC0000'])
 
     def test_empty_workspace_reasons(self):
         path=self.root/'workspace.json'

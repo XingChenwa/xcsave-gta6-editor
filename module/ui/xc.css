@@ -5,7 +5,8 @@
 #slots {max-width:min(55vw,560px);border:1px solid #ffffff44;padding:8px 14px;border-radius:9px;background:#19182e;color:inherit;font:inherit}
 #slots:disabled,#issues:empty {display:none}
 #issues,#risk {color:#ffbc84;overflow-wrap:anywhere}
-#issues {margin:1rem var(--sg-gutter) 0}
+#scope {margin-inline-start:auto;font-size:.85rem;color:var(--sg-text-2)}
+#issues {margin:1rem var(--sg-gutter) 0;white-space:pre-line;max-height:9rem;overflow:auto}
 #main .save-head h1 {max-width:100%;font-size:clamp(23px,3vw,36px)}
 footer {padding:20px var(--sg-gutter);font-size:13px;line-height:1.8;color:var(--sg-text-2);overflow-wrap:anywhere}
 footer a {color:inherit}

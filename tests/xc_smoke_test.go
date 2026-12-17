@@ -19,7 +19,11 @@ func TestXCStoryEditor(t *testing.T) {
 	d.ps5transfer.backupRootOverride = t.TempDir()
 	_, ws := writeTestRawWorkspace(t, d.ps5transfer.backupRootOverride, "smoke")
 	dst := filepath.Join(ws, "image-000", "sdimg_fake")
-	if err := os.MkdirAll(dst, 0700); err != nil {
+	if err := os.MkdirAll(filepath.Join(dst, "sce_sys"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	sfo := buildTestParamSFO(map[string][]byte{"TITLE_ID": []byte("PPSA01547\x00")})
+	if err := os.WriteFile(filepath.Join(dst, "sce_sys", "param.sfo"), sfo, 0600); err != nil {
 		t.Fatal(err)
 	}
 	raw, err := os.ReadFile(os.Getenv("XC_TEST_SAMPLE"))

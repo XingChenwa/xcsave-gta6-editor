@@ -37,8 +37,19 @@ def catalogue(root):
         yield item['file']
 
 
+def online_images(config):
+    if not config or not config.strip():
+        return True
+    try:
+        settings = json.loads(config)
+    except (ValueError, RecursionError):
+        return False
+    return isinstance(settings, dict) and settings.get('onlineImages', True) is True
+
+
 class Gallery:
-    def __init__(self, root, cache):
+    def __init__(self, root, cache, online=True):
+        self.online = online
         self.paths = frozenset(catalogue(root))
         self.cache = cache
         self.retry = {}
@@ -71,7 +82,7 @@ class Gallery:
             return target.read_bytes()
         except OSError:
             pass
-        if self.retry.get(path, 0) > monotonic():
+        if not self.online or self.retry.get(path, 0) > monotonic():
             return None
         conn = self.pool.get()
         try:

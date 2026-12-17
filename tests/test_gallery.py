@@ -7,9 +7,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-module = Path(__file__).resolve().parents[1]/'module'
+module = Path(os.environ.get("XC_MODULE",Path(__file__).resolve().parents[1]/"module"))
 sys.path.insert(0, str(module))
-from gallery import Gallery
+from gallery import Gallery, online_images
 
 
 class TestGallery(unittest.TestCase):
@@ -26,6 +26,16 @@ class TestGallery(unittest.TestCase):
                     'https://example.org/a.webp','carpics/v1/test.glb','map/sat/0/0/0.webp?x']:
             self.assertFalse(self.g.allows(key))
 
+    def test_offline_setting(self):
+        for value in [None, '', '{}', '{"onlineImages":true}']:
+            self.assertTrue(online_images(value))
+        for value in ['{"onlineImages":false}', '{"onlineImages":"false"}', 'bad json', '[]']:
+            self.assertFalse(online_images(value))
+        self.g.online = False
+        with patch('gallery.HTTPSConnection') as connect:
+            self.assertIsNone(self.g.get(next(iter(self.g.paths))))
+            connect.assert_not_called()
+
     def test_cache(self):
         key = next(iter(self.g.paths))
         data = next((module/'ui/thumbs/npc').glob('*.webp')).read_bytes()
@@ -36,7 +46,7 @@ class TestGallery(unittest.TestCase):
             self.assertIsNone(self.g.get(key))
             self.g.retry.clear()
             self.assertEqual(self.g.get(key), data)
-            self.g.offline_until = float('inf')
+            self.g.online = False
             self.assertEqual(self.g.get(key), data)
             self.assertEqual(response.read.call_count, 2)
 

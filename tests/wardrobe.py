@@ -86,5 +86,6 @@ def add(root):
     folder=root/'image-003'/leaf
     folder.mkdir(exist_ok=True,parents=True)
     (folder/'SARC0002').write_bytes(save())
+    fixture.write_sfo(folder)
     doc['images'].append(dict(prefix='image-003',leaf=leaf,titleId='PPSA01547'))
     m.write_text(json.dumps(doc))

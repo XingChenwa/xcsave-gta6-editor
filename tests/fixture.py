@@ -79,6 +79,16 @@ def sample():
     sections.append((w.SPAWN,json.dumps(spawn,separators=(',',':')).encode()))
     return container(sections)
 
+def write_sfo(folder, title='PPSA01547'):
+    path = folder/'sce_sys'/'param.sfo'
+    path.parent.mkdir(exist_ok=True)
+    value = title.encode('ascii')+b'\0'
+    path.write_bytes(struct.pack('<4sIIII', b'\0PSF', 0x101, 36, 48, 1)
+                     + struct.pack('<HHIII', 0, 0x204, len(value), len(value), 0)
+                     + b'TITLE_ID\0\0\0\0' + value)
+    return path
+
+
 def setup(root):
     root.mkdir(exist_ok=True,parents=True)
     images=[]
@@ -86,6 +96,7 @@ def setup(root):
         folder = root/f'image-{i:03}'/leaf
         folder.mkdir(exist_ok=True,parents=True)
         (folder/name).write_bytes(sample())
+        write_sfo(folder)
         (folder/'chives.dat').write_bytes(b'untouched')
         images.append(dict(prefix=folder.parent.name,leaf=leaf,titleId='PPSA01547'))
     import car
@@ -93,6 +104,7 @@ def setup(root):
     folder=root/'image-002'/leaf
     folder.mkdir(exist_ok=True, parents=True)
     (folder/'SARC0001').write_bytes(car.sample())
+    write_sfo(folder)
     images.append(dict(prefix='image-002',leaf=leaf,titleId='PPSA01547'))
     (root/'workspace.json').write_text(json.dumps(dict(id='smoke', images=images)))
 
