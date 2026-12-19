@@ -13,6 +13,8 @@ from workspace import Workspace, Conflict
 import fixture
 import garage
 import charlooks
+import editor
+import savedit
 import world
 
 
@@ -26,6 +28,42 @@ class WorkspaceTests(unittest.TestCase):
         self.ws = Workspace(self.root,'smoke')
         self.a,self.b,self.car = self.ws.slots
         self.before = self.files()
+
+    def test_custom_look_session(self):
+        class Routes(editor.EditorRoutes):
+            def _send(self, status, payload):
+                return status, payload
+
+        route = Routes()
+        path = '/api/charlooks/custom'
+        dump = 'npc.1=cs_vicki|look:2,=3cd8ba84:44e21c90,=9a20772d:44e21c90,=adb206b7:44e21c90'
+        status, payload = route.editor_post(path, dict(who='lucia', dump=dump, name='Test look'))
+        self.assertEqual(status, 200)
+        look = payload['look']['id']
+        self.assertIn(('lucia', look), editor.charlooks_customs())
+        self.assertIsNone(charlooks._preset('lucia', look))
+        apply = savedit.apply
+        def check_scope(*args):
+            self.assertIsNotNone(charlooks._preset('lucia', look))
+            return apply(*args)
+        with patch.object(savedit, 'apply', side_effect=check_scope) as check:
+            self.ws.commit(dict(selectionId=self.ws.version, items=[self.cash(self.a,6400)]))
+            check.assert_called_once()
+        self.assertIsNone(charlooks._preset('lucia', look))
+        self.assertIn(('lucia', look), editor.charlooks_customs())
+        Workspace(self.root, 'smoke')
+        self.assertFalse(editor.charlooks_customs())
+
+    def test_hotel_protected_in_recovery(self):
+        hotel = garage.VALET_SAFEHOUSE
+        self.assertTrue(garage._give_breaks_story(hotel))
+        self.assertFalse(garage._recoverable(hotel))
+        safe = next(k for k, v in garage.PROPERTIES.items() if k != hotel and v['kind']=='safehouse')
+        self.assertTrue(garage._give_breaks_story(safe))
+        self.assertTrue(garage._recoverable(safe))
+        result = garage.recover_preview(self.car['_bytes'], [format(hotel, '08x')])
+        self.assertIn('safehouse_kept', str(result))
+        self.assertEqual(self.files(), self.before)
 
     def files(self):
         return {p:p.read_bytes() for p in self.root.rglob('*') if p.is_file()}

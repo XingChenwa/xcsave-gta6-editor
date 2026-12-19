@@ -38,8 +38,15 @@ with ZipFile(archive) as z:
     assert set(meta['gameNames']) == set(meta['titleIds'])
     assert meta['workspaceMode'] == 'required' and 'ps5' in meta['platforms']
     assert 'edit' in meta['capabilities']
+    assert 'ui/body-preview.js' in z.namelist()
+    catalog = json.loads(z.read('ui/gallery/npc-items.json'))
+    assert catalog['lucia'] and catalog['jason']
     for role in ('cover','hero','icon'):
-        assert z.getinfo(meta['assets'][role]).file_size > 0, role
+        path = meta['assets'][role]
+        assert Path(path).suffix.lower() in ('.png','.jpg','.jpeg','.webp'), role
+        assert 0 < z.getinfo(path).file_size <= 2 * 1024 * 1024, role
+        header = z.read(path)[:12]
+        assert header.startswith((b'\x89PNG\r\n\x1a\n', b'\xff\xd8\xff')) or (header[:4] == b'RIFF' and header[8:] == b'WEBP'), role
     assert not any(f.lower().endswith(('.asav','.jsav','workspace.json','chives.dat','memory.dat','.log','.env')) for f in z.namelist())
 digest = hashlib.sha256(archive.read_bytes()).hexdigest()
 (out/(name+'.sha256')).write_text(f'{digest}  {archive.name}\n',encoding='ascii')

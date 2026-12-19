@@ -16,8 +16,8 @@ class SyncTests(unittest.TestCase):
 
     def test_script_offsets(self):
         line = remap('@@ -8496,0 +8497,2 @@\n', 'app')
-        js = 'source[8496];lines(8496,8500);ecmaVersion:2024;chunks.push(shim);'
-        self.assertEqual(move_js(js,line),'source[8498];lines(8496,8502);ecmaVersion:2024;chunks.push(shim);')
+        js = 'source[8496];lines(8496,8500);ecmaVersion:2024;AbortSignal.timeout(90000);chunks.push(shim);'
+        self.assertEqual(move_js(js,line),'source[8498];lines(8496,8502);ecmaVersion:2024;AbortSignal.timeout(90000);chunks.push(shim);')
         self.assertEqual(move_py('part(1,1)+part(8496,8500)',line),'part(1,1)+part(8496,8502)')
 
     def test_no_change(self):

@@ -46,7 +46,7 @@ const clone = x => (x == null ? x : JSON.parse(JSON.stringify(x)));
 
 export function create(ctx = {}) {
   const bus = ctx.bus || null;
-  const storage = ctx.session === undefined ? (typeof sessionStorage !== 'undefined' ? sessionStorage : null) : ctx.session;
+  const storage = ctx.session === undefined ? (() => { try { return globalThis.sessionStorage; } catch { return null; } })() : ctx.session;
   let state = initialState(ctx.initial || {});
   const hist = {lucia: {undo: [], redo: []}, jason: {undo: [], redo: []}};
   const subs = new Set();

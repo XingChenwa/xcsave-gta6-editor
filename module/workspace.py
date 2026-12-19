@@ -9,6 +9,7 @@ import struct
 import tempfile
 
 import asav
+import charlooks
 import editor
 import money
 import savedit
@@ -168,6 +169,9 @@ class Workspace:
         self.slots = editor.STATE['slots'] = []
         editor.CACHE.clear()
         self.version = secrets.token_hex(16)
+        # Use a fresh session per workspace. Saving rotates the selection ID only.
+        editor.STATE['session'] = self.version
+        editor._charlooks_custom_store()
         if self.root:
             self.load()
 
@@ -296,7 +300,8 @@ class Workspace:
             if not slot or name in prepared:
                 raise ValueError('存档槽不存在或重复')
             self.verify(slot)
-            data, log = savedit.apply(slot['_bytes'], editor.patch_edits(item))
+            with charlooks.session_scope(editor.charlooks_customs()):
+                data, log = savedit.apply(slot['_bytes'], editor.patch_edits(item))
             if not log:
                 raise ValueError(slot['inner'] + ' 没有可写入的修改')
             if slot['sizeLimit'] and len(data) > slot['sizeLimit']:

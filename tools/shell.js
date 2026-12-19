@@ -152,10 +152,11 @@ function oaLoad(){S.outfitArt={items:{}};return Promise.resolve(S.outfitArt)}
 async function m3dLoad(){
   if(S.models3d?.manifest) return S.models3d;
   const base=new URL('/gallery/',location.href).href;
-  const [thumbs,hair,cars]=await Promise.all(['thumbs','thumbs/hair','carpics'].map(
-    dir=>fetch(base+dir+'/manifest.json').then(r=>r.json()).catch(()=>null)));
+  const [thumbs,hair,cars,npcItems]=await Promise.all([
+    'thumbs/manifest.json','thumbs/hair/manifest.json','carpics/manifest.json','npc-items.json'
+  ].map(file=>fetch(base+file).then(r=>r.json()).catch(()=>null)));
   const sets=j=>({lucia:new Set(j?.items?.lucia),jason:new Set(j?.items?.jason)});
-  const manifest={web3d:false,chars:{},bases:{},garments:{},vehicles:{},garage:{},
+  const manifest={web3d:false,npcItems,chars:{},bases:{},garments:{},vehicles:{},garage:{},
     items:{lucia:{},jason:{}},looks:{lucia:{},jason:{}},
     thumbs:sets(thumbs),hairThumbs:sets(hair),npcFaces:NF.faces(thumbs),carpics:gaCarpics(cars,base)};
   return S.models3d={assets:{base},manifest};

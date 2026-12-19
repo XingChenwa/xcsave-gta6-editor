@@ -6,7 +6,6 @@ import os
 from pathlib import Path
 import sys
 import threading
-import traceback
 from urllib.parse import urlsplit, unquote
 
 BASE = Path(__file__).resolve().parent
@@ -96,8 +95,9 @@ class Handler(editor.EditorRoutes, BaseHTTPRequestHandler):
             self._send(409, {'error':'conflict','detail':str(e)})
         except (editor.Fail, money.SaveError, ValueError, TypeError, KeyError, IndexError) as e:
             self._send(400, {'error':str(e)[:160], 'detail':str(getattr(e,'detail','') or '')[:320]})
-        except Exception:
-            traceback.print_exc()
+        except Exception as e:
+            # Host logs must not expose file paths, request bodies or save contents.
+            print(type(e).__name__, file=sys.stderr, flush=True)
             self._send(500, {'error':'操作失败，请检查工作区文件及模块日志。'})
 
     do_POST = do_HEAD = do_GET

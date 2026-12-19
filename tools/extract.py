@@ -24,7 +24,7 @@ lines = (src/'engine/app.py').read_text('utf8').splitlines(True)
 def part(a,b):
     return ''.join(lines[a-1:b])
 
-code = part(1,1) + '''# Modified for XC Save, 2026-12-17. Editor functions only.
+code = part(1,1) + '''# Modified for XC Save, 2026-12-19. Editor functions only.
 import json, math, re, threading
 from pathlib import Path
 from urllib.parse import parse_qs
@@ -53,27 +53,30 @@ def mm_base_words(slot):
 
 '''
 code = code.replace('VERSION = "1.63.1"', 'VERSION = "' + pin['version'] + '"')
-code += part(140,141)+part(1715,1722)+part(3846,3903)
-code += part(4025,4030)+part(4078,4103)+part(4116,4340)
-code += part(4354,4418).replace('path, written = written_path(slot)\n    st = path.stat()', 'written = False').replace('path.read_bytes()', 'slot_bytes(slot)').replace(', str(path), st.st_size, st.st_mtime_ns','')
-code += part(4546,4576)+part(6226,6244)+part(5999,6123)
+code += part(141,142)+part(1807,1814)+part(3938,3995)
+code += part(4117,4122)+part(4170,4195)+part(4208,4433)
+code += part(4447,4512).replace('path, written = written_path(slot)\n    st = path.stat()', 'written = False').replace('path.read_bytes()', 'slot_bytes(slot)').replace(', str(path), st.st_size, st.st_mtime_ns','')
+code += part(4640,4670)+part(6320,6367)+part(6093,6217)
+code += '\n' + part(1112,1112) + '\n'
 code += '''
 class EditorRoutes:
     def editor_get(self, url):
         path = url.path
 '''
-code += part(10479,10613)+part(10630,10681)+part(10685,10769)+part(10782,10809)
+code += part(10608,10742)+part(10759,10812)+part(10816,10900)+part(10913,10940)
 code += '''        return self._send(404, {'error':'not_found'})
 
     def editor_post(self, path, body):
 '''
-code += textwrap.indent(textwrap.dedent(part(11227,11345)), ' '*8)
+code += textwrap.indent(textwrap.dedent(part(11359,11509)), ' '*8)
 code += "        return self._send(404, {'error':'not_found'})\n"
 (engine/'editor.py').write_text(code,encoding='utf8')
 def undefined(t):
     return {s.get_name() for s in t.get_symbols() if s.is_global() and s.is_referenced()}.union(*(undefined(x) for x in t.get_children()))
 tree = symtable.symtable(code, 'editor.py', 'exec')
-print('check globals:', undefined(tree)-set(tree.get_identifiers())-set(dir(builtins)))
+missing = undefined(tree)-set(tree.get_identifiers())-set(dir(builtins))
+if missing:
+    raise SystemExit(f'Missing editor dependencies: {sorted(missing)}')
 todo = {'editor','savetimes'}
 done = set()
 while todo:
@@ -93,6 +96,19 @@ for f in ('fonts','map','wardrobe','vendor','map3d','studio'):
     shutil.copytree(src/'ui'/f,ui/f,dirs_exist_ok=True)
 # The module has a local 2D gallery and no remote 3D model catalogue.
 for rel, old, new in [
+    # WebView may deny even reading sessionStorage in a sandboxed frame.
+    ('wardrobe/store.js', "(typeof sessionStorage !== 'undefined' ? sessionStorage : null)",
+     "(() => { try { return globalThis.sessionStorage; } catch { return null; } })()"),
+    ('wardrobe/browse-other.js', 'data-wdx-oc-qclear', 'data-wdx-oc-qx'),
+    ('wardrobe/browse-other.js', 'class="wdx-oc-chars"', 'class="wdx-oc-chars" data-wdx-oc-chars'),
+    ('wardrobe/browse-other.js', 'cat[who] = m ? catalogFrom(m, who) : [];',
+     'cat[who] = m ? catalogFrom({items: m.npcItems}, who) : [];'),
+    ('wardrobe/browse-other.js', 'const th = e.hasModel ? thumb(e.id, e.who) : null;',
+     '''const m = manifest();
+    const hair = m?.hairThumbs?.[e.who]?.has(e.id);
+    const th = hair || m?.thumbs?.[e.who]?.has(e.id)
+      ? {url: '/gallery/thumbs/' + (hair ? 'hair/' : '') + e.who + '/' + e.id + '.webp'} : thumb(e.id, e.who);'''),
+    ('wardrobe/browse-other.js', 'href="#i-', 'href="icons.svg#i-'),
     ('map3d/data.js', 'if (!base || (typeof navigator !== \'undefined\' && navigator.onLine === false)) return null;',
      'if (!base) return null;'),
     ('map3d/data.js', 'const [tiles, sat, old] = await Promise.all(',
@@ -101,7 +117,7 @@ for rel, old, new in [
 ]:
     p = ui/rel
     p.write_text(p.read_text('utf8').replace(old, new), encoding='utf8')
-for f in ('tokens.css','styles.css','mm-studio.css','mm-studio-mymods.css','icons-LICENSE.txt','i18n.js','i18n/zh-CN.json','tested-status.js','garmentsearch.js','favpieces.js','sharecode2-data.js','sharecode2.js','outfitshare.js','quality3d.js','npcfaces.js','viewer3d.js','garage3d.js','guns3d.js','body3d.js','teleport-gamemap.js','teleport-map.js','teleport-places.js'):
+for f in ('body-preview.js','tokens.css','styles.css','mm-studio.css','mm-studio-mymods.css','icons-LICENSE.txt','i18n.js','i18n/zh-CN.json','tested-status.js','garmentsearch.js','favpieces.js','sharecode2-data.js','sharecode2.js','outfitshare.js','quality3d.js','npcfaces.js','viewer3d.js','garage3d.js','guns3d.js','body3d.js','teleport-gamemap.js','teleport-map.js','teleport-places.js'):
     (ui/f).parent.mkdir(exist_ok=True)
     shutil.copyfile(src/'ui'/f,ui/f)
 html = (src/'ui/index.html').read_text('utf8')

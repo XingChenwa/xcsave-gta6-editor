@@ -1,5 +1,5 @@
 # Save Garage - Copyright (C) 2026 CoreyLyu76 (gta6-save-editor) and NotHGM - GNU GPL v3; NotHGM's parts also carry
-# Modified for XC Save, 2026-12-17. Editor functions only.
+# Modified for XC Save, 2026-12-19. Editor functions only.
 import json, math, re, threading
 from pathlib import Path
 from urllib.parse import parse_qs
@@ -8,7 +8,7 @@ DATA = None
 def scrub(msg):
     return msg
 
-VERSION = "1.64.0"
+VERSION = "1.65.0"
 UI = Path(__file__).resolve().parents[1] / 'ui'
 STATE = {'session': True, 'slots': []}
 CACHE = {}
@@ -343,7 +343,8 @@ def slot_items(slot):
             out['errors']['nails'] = repr(e)[:200]
         try:                                    # Character looks: the looks on offer and what each character's looks hold (charlooks.py)
             import charlooks
-            out['charLooks'] = charlooks.read(b, lazy=True)     # the generated looks: GET /api/charlooks/presets, once
+            with charlooks.session_scope(charlooks_customs()):  # 1.65.0: recognise a this-session custom look as 'now'
+                out['charLooks'] = charlooks.read(b, lazy=True)     # the generated looks: GET /api/charlooks/presets, once
         except Exception as e:                  # a save this can't read leaves the rest of the section working
             out['charLooks'] = None
             out['errors']['charLooks'] = repr(e)[:200]
@@ -362,7 +363,8 @@ def slot_looks_now(slot):
 
     def build():
         import charlooks
-        r = charlooks.read(slot_bytes(slot), lazy=True)
+        with charlooks.session_scope(charlooks_customs()):   # 1.65.0: a this-session custom look reads back as 'now'
+            r = charlooks.read(slot_bytes(slot), lazy=True)
         # shapesync-164 (GitHub #506): the body-slider kits the save holds as last written, so the Body sliders panel
         # and its Copy code / per-row remove / clear-all / apply act on the effective shape (after a saved body/look
         # swap), not the download's. 'shape' is {layer: kit} shape_now names; 'shapeAny' is any slider-layer kit at all.
@@ -465,6 +467,35 @@ def item_limit_groups(b, detail):
     return '%s; clothing %d, weapons %d' % (detail, groups.get('clothing', 0), groups.get('weapons', 0))
 
 
+def _charlooks_custom_store():
+    """The current session's custom-looks dict {'who:id': preset}, emptied when the session changes (a new save opened,
+    or the session reset): never persisted, never written to the generated catalogue."""
+    with LOCK:
+        cur = STATE.get('session')
+        if CHARLOOKS_CUSTOM['session'] != cur:
+            CHARLOOKS_CUSTOM['session'] = cur
+            CHARLOOKS_CUSTOM['items'] = {}
+        return CHARLOOKS_CUSTOM['items']
+
+
+def charlooks_customs():
+    """This session's custom looks as {(who, id): preset}, for charlooks.session_scope."""
+    return {tuple(k.split(':', 1)): p for k, p in _charlooks_custom_store().items()}
+
+
+def _charlooks_custom_entry(p):
+    """The list entry for one session custom look, the same shape the presets page renders for a generated look
+    (charlooks._short), with 'custom' so the page tags it as a this-session add."""
+    import charlooks
+    return {**charlooks._short(p), 'custom': True, 'who': p['who']}
+
+
+def _charlooks_custom_list(store):
+    """{who: [entry]} of every session custom look, for the page to redraw the list after an add/remove/clear."""
+    out = {w: [] for w in ('lucia', 'jason')}
+    for key, p in store.items():
+        out[p['who']].append(_charlooks_custom_entry(p))
+    return out
 def patch_edits(body):
     """The edits of a /api/patch body (or one item of /api/patch-many) in the form savedit.apply takes; ValueError for a
     malformed one."""
@@ -589,6 +620,9 @@ def patch_edits(body):
             raise ValueError('world must be an object')
         edits['world'] = {k: body['world'][k] for k in WORLD_KEYS if body['world'].get(k) is not None}
     return edits
+
+
+CHARLOOKS_CUSTOM = {'session': None, 'items': {}}
 
 
 class EditorRoutes:
@@ -748,7 +782,9 @@ class EditorRoutes:
         if path == '/api/charlooks/presets':          # Character looks of the game's other people (charlooks.generated, 1.58.0): no save read
             try:
                 import charlooks
-                return self._send(200, charlooks.generated())
+                # 1.65.0 (kerosene-165): list this session's pasted custom looks too ("Add a character (Kerosene)")
+                with charlooks.session_scope(charlooks_customs()):
+                    return self._send(200, charlooks.generated())
             except Exception as e:
                 return self._send(500, {'error': 'internal', 'detail': self._why(e)})
         if path == '/api/charlooks/hash':             # 1.62.0 (anyhash-162): what a typed custom hash is (charlookshash.check): no save read
@@ -928,6 +964,16 @@ class EditorRoutes:
                     not all(isinstance(x, str) and len(x) <= 10 for x in pids):
                 raise Fail('bad_request')
             return self._send(200, garage.unown_preview(slot_bytes(slot), pids))
+        if path == '/api/garage/recover-preview':  # RECOVERY (garage.py, #544): undo an out-of-order safehouse give, nothing written
+            import garage
+            slot = slot_by_file(body.get('file') or '') if STATE['session'] else None
+            if not slot:
+                raise Fail('bad_slot')
+            pids = body.get('properties')
+            if not isinstance(pids, list) or not 1 <= len(pids) <= len(garage.PROPERTIES) or \
+                    not all(isinstance(x, str) and len(x) <= 10 for x in pids):
+                raise Fail('bad_request')
+            return self._send(200, garage.recover_preview(slot_bytes(slot), pids))
         if path in ('/api/garage/buildpresets', '/api/garage/buildpreset-preview'):   # BUILD PRESETS (buildpreset.py, 1.60.0)
             return self._send(200, build_presets_post(path, body))
         if path in ('/api/garage/share', '/api/garage/import'):   # vehicle share codes and files (vehicleshare.py): nothing written
@@ -976,6 +1022,28 @@ class EditorRoutes:
                 return self._send(200, charlooks.restore_check(slot_bytes(slot), body.get('who'), body.get('restore')))
             except _fl.FeatureError as e:
                 return self._send(200, {'refused': str(e)})
+        if path == '/api/charlooks/custom':         # 1.65.0 (kerosene-165): "Add a character (Kerosene)" (charlooksadd.py): no save read
+            import charlooksadd
+            import featurelib as _fl
+            store = _charlooks_custom_store()
+            if body.get('clear') is True:           # drop every session custom
+                store.clear()
+                return self._send(200, {'ok': True, 'looks': _charlooks_custom_list(store)})
+            rm = body.get('remove')                 # drop one by its id
+            if isinstance(rm, str):
+                for k in [k for k in store if k.split(':', 1)[1] == rm]:
+                    store.pop(k, None)
+                return self._send(200, {'ok': True, 'looks': _charlooks_custom_list(store)})
+            who = body.get('who')
+            dump = body.get('dump') if isinstance(body.get('dump'), str) else body.get('text')
+            try:
+                built = charlooksadd.add(store, who, dump, body.get('name'))
+            except _fl.FeatureError as e:
+                return self._send(200, {'refused': str(e), 'detail': getattr(e, 'detail', None)})
+            added = [{'look': _charlooks_custom_entry(x['preset']), 'dropped': x['dropped'],
+                      'model': charlooksadd.resolve_model(x['preset'].get('model'))} for x in built]
+            return self._send(200, {'ok': True, 'added': added, 'look': added[0]['look'], 'dropped': added[0]['dropped'],
+                                    'model': added[0]['model'], 'looks': _charlooks_custom_list(store)})
         if path in ('/api/outfit-editor/check', '/api/outfit-editor/import'):   # nothing written
             import outfiteditor
             import featurelib as _fl

@@ -5,16 +5,18 @@ const acorn = require('../.work/node_modules/acorn');
 const scope = require('../.work/node_modules/eslint-scope');
 const source = fs.readFileSync('.work/upstream/ui/app.js','utf8').split(/\r?\n/);
 // Drop local photo storage, desktop model import and help for unrelated steps.
-for (const [a,b] of [[8539,8542],[14005,14006],[14206,14212],[14471,14481],
-                     [21508,21508],[21529,21529],[23052,23057],[23393,23394],
-                     [29655,29655],[29666,29668],[33242,33242]]) source.fill('',a-1,b);
-source[8538]="    const photoBtns = '';";
-source[14205]="    const artTip = '';";
-source[23392]="    if(at==='brand') return '';";
-source[29667]="  ];";
+for (const [a,b] of [[8557,8560],[14309,14310],[14510,14516],[14775,14785],
+                     [21842,21842],[21863,21863],[23386,23391],[23727,23728],
+                     [30063,30063],[30074,30076],[33659,33659]]) source.fill('',a-1,b);
+source[8556]="    const photoBtns = '';";
+source[14509]="    const artTip = '';";
+source[23726]="    if(at==='brand') return '';";
+source[30075]="  ];";
 // XC Save embeds without allow-modals. Await a dialog in the same frame.
 const salonPrompt = source.some(line=>line.includes('function wdSalonConfirm('));
 for (let i=0; i<source.length; i++) {
+  // Body preview needs remote 3D meshes. Keep the slider editor available offline.
+  if (source[i].includes('const preview = `<div class="bs-3d"')) source[i]="    const preview = '';";
   if(salonPrompt) {
     source[i]=source[i].replace(/^  function (wdSalonConfirm|onWardrobe)\(/,'  async function $1(')
       .replace('!wdSalonConfirm(', '!await wdSalonConfirm(');
@@ -24,19 +26,19 @@ for (let i=0; i<source.length; i++) {
   if(source[i].includes('await fetch(path, {method:')) {
     source[i]=source[i].replace('signal: AbortSignal.timeout(90000)',"signal: path === '/api/patch-many' ? undefined : AbortSignal.timeout(90000)");
   }
-  if([17250,31451].includes(i+1)) source[i]=source[i].replace('e =>','async e =>');
-  if(i+1>=6414 && (i+1<25250 || i+1===32551 || i+1===32564)) {
+  if([17573,31859].includes(i+1)) source[i]=source[i].replace('e =>','async e =>');
+  if(i+1>=6418 && (i+1<25646 || i+1===32968 || i+1===32981)) {
     source[i]=source[i].replace(/\bconfirm\(/g,'await xcAsk(').replace('!gbAsk(s.file)','!await gbAsk(s.file)');
   }
 }
 const lines = (a,b) => source.slice(a-1,b).join('\n')+'\n';
 const opts = {ecmaVersion:2024, ranges:true, locations:true,sourceType:'script'};
-const body = acorn.parse(lines(1,33439), opts).body.at(-1).expression.callee.body.body;
+const body = acorn.parse(lines(1,33856), opts).body.at(-1).expression.callee.body.body;
 const at = node => node.loc.start.line;
-const keepEvent = n => (n>=2455 && n<=2677) || (n>=5514 && n<=28581) || (n>=32965 && n<=32999) || (n>=33015 && n<=33394 && n!==33066);
+const keepEvent = n => (n>=2459 && n<=2681) || (n>=5518 && n<=28989) || (n>=33382 && n<=33416) || (n>=33432 && n<=33811 && n!==33483);
 const shim = fs.readFileSync('tools/shell.js','utf8');
 const stubs = new Set(acorn.parse(shim,opts).body.flatMap(n=>n.id?[n.id.name]:n.declarations?.map(d=>d.id.name)||[]));
-const str = lines(1,33439);
+const str = lines(1,33856);
 let chunks = [];
 for (const n of body) {
   const a=at(n);
@@ -46,23 +48,23 @@ for (const n of body) {
     if (n.id?.name==='paCard') {
       txt=txt.replace('paAv(id, name)', "npcfFace({name, model: 'cs_'+id}, paAv(id, name))");
     }
-    if(a===2684) txt=lines(2684,2686)+
-      '    const key = [S.slot,S.tab].join("/");\n'+lines(2709,2717)+
-      '    main.innerHTML = viewEdit();\n'+lines(2720,2720)+lines(2730,2730)+lines(2732,2759)+lines(2761,2761);
-    if(a===29863) txt=lines(29863,29869)+'      '+source[29869].split("$"+"{group('net'")[0]+'</div>' + String.fromCharCode(96)+';\n  }';
-    if(a===1719) txt=lines(1719,1729)+'    copyTo:{}};';
-    if(a===1838) txt="const isAuto = s => !!s.sizeLimit;";
+    if(a===2688) txt=lines(2688,2690)+
+      '    const key = [S.slot,S.tab].join("/");\n'+lines(2713,2721)+
+      '    main.innerHTML = viewEdit();\n'+lines(2724,2724)+lines(2734,2734)+lines(2736,2763)+lines(2765,2765);
+    if(a===30271) txt=lines(30271,30277)+'      '+source[30277].split("$"+"{group('net'")[0]+'</div>' + String.fromCharCode(96)+';\n  }';
+    if(a===1723) txt=lines(1723,1733)+'    copyTo:{}};';
+    if(a===1842) txt="const isAuto = s => !!s.sizeLimit;";
     chunks.push(txt);
-  } else if ((keepEvent(a) && n.type==='ExpressionStatement') || [7576,7758,7829].includes(a)) {
+  } else if ((keepEvent(a) && n.type==='ExpressionStatement') || [7573,7755,7826].includes(a)) {
     let txt=str.slice(n.start,n.end);
-    if(a===32968) txt=lines(32968,32970)+lines(32980,32993);
-    if(a===33114) txt=lines(33114,33116)+lines(33118,33209);
-    if(a===33211) txt=lines(33211,33212)+lines(33214,33214)+lines(33220,33346)+lines(33352,33369);
+    if(a===33385) txt=lines(33385,33387)+lines(33397,33410);
+    if(a===33531) txt=lines(33531,33533)+lines(33535,33626);
+    if(a===33628) txt=lines(33628,33629)+lines(33631,33631)+lines(33637,33763)+lines(33769,33786);
     chunks.push(txt);
   }
 }
-chunks.push(lines(31369,31369)+lines(31438,31441)+lines(31444,31457)+lines(31622,31622)+lines(31640,31640)+lines(31489,31509)+lines(31861,32789)+'\n  });');
-chunks.push('function changes(s) {\nconst st=S.state,d=draftOf(s.file);\n'+lines(31190,31304)+'return list;\n}');
+chunks.push(lines(31777,31777)+lines(31846,31849)+lines(31852,31865)+lines(32030,32030)+lines(32048,32048)+lines(31897,31917)+lines(32269,33206)+'\n  });');
+chunks.push('function changes(s) {\nconst st=S.state,d=draftOf(s.file);\n'+lines(31598,31712)+'return list;\n}');
 chunks.push(shim);
 const code='(()=>{\n'+chunks.join('\n\n').replace('gaCarImg(key, cls)', 'gaCarImg(key, cls, carFallback(m))')+'\n})();';
 fs.writeFileSync('.work/combined.js',code);
@@ -83,7 +85,8 @@ for (const v of outer.variables) {
   }
 }
 for (const n of used) for (const dep of parent.get(n)||[]) used.add(dep);
-const output=lines(1,2)+'// Modified for XC Save on 2026-12-17. Edit step with public artwork.\n(()=>{\n'+roots.filter(n=>used.has(n)).map(n=>code.slice(n.start,n.end)).join('\n\n')+'\n})();\n';
+const output=lines(1,2)+'// Modified for XC Save on 2026-12-19. Edit step with public artwork.\n(()=>{\n'+roots.filter(n=>used.has(n)).map(n=>code.slice(n.start,n.end)).join('\n\n')+'\n})();\n';
+if (!output.includes("path === '/api/patch-many' ? undefined")) throw Error('Multi-slot save timeout guard missing');
 fs.writeFileSync('module/ui/app.js',output.replaceAll('href="#i-','href="icons.svg#i-')
    .replace("tiles: assets ? assets + 'map/m3d/' : null", "tiles: null")
    .replaceAll('target="_blank"', ''));

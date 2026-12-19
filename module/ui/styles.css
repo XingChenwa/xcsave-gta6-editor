@@ -468,9 +468,14 @@ input.ip { width: 11.5rem; font-weight: 600; direction: ltr; }
 .signin-code .addr { font-family: var(--sg-font-mono); color: var(--sg-text-1); overflow-wrap: anywhere; direction: ltr; unicode-bidi: isolate; }
 
 /* ================================================================ edit: the saves, the round section buttons, the overview */
-.saves { display: flex; gap: var(--sg-space-2); overflow-x: auto; padding: 4px 4px 8px; margin: -4px -4px var(--sg-space-5); scrollbar-width: thin; scrollbar-color: var(--sg-night-700) transparent; }
+/* the save cards: a grid of equal columns that fills the row and wraps, so the cards line up at every width
+   (one column on a narrow phone, two from ~22rem, as many as fit after that; a short list stretches to fill the row) */
+.saves { --save-min: 12.5rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--save-min)), 1fr)); align-items: stretch;
+  gap: var(--sg-space-2); padding: 4px; margin: -4px -4px var(--sg-space-5); }
+@media (max-width: 30rem) { .saves { --save-min: 9.5rem; } }
+.saves:has(> .save:only-child) { grid-template-columns: minmax(0, 20rem); }     /* one save alone stays card-sized */
 .save {
-  flex: none; display: grid; align-content: start; gap: 2px; min-width: 10.5rem; max-width: 16rem; padding: .6rem .9rem .7rem; text-align: start; border-radius: var(--sg-radius-sm);
+  display: grid; align-content: start; gap: .2rem; min-width: 0; padding: .6rem .9rem .7rem; text-align: start; border-radius: var(--sg-radius-sm);
   border: 1px solid var(--sg-line-2); background: var(--sg-surface-1); color: var(--sg-text-1); cursor: pointer;
   transition: border-color var(--sg-dur-fast), background-color var(--sg-dur-fast), box-shadow var(--sg-dur-base);
 }
@@ -485,6 +490,9 @@ input.ip { width: 11.5rem; font-weight: 600; direction: ltr; }
 .slot-id { display: inline-flex; align-items: center; margin-inline-start: .4rem; font: 500 .75rem/1.4 var(--sg-font-mono); letter-spacing: .02em;
   color: var(--sg-text-3); white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
 .save .k { display: flex; flex-wrap: wrap; align-items: center; row-gap: .15rem; }
+/* a long badge (the Autosave's) wraps inside the card instead of running out of it */
+.save .slot-tag { width: auto; max-width: 100%; white-space: normal; }
+.save .slot-tag.is-auto { border-radius: .6rem; }
 .review .slot-id, .from-to .slot-id { margin-inline: .35rem 0; }
 .dl-title .slot-id { font-weight: 500; }
 .dl-tag.newest { min-height: 1.25rem; padding: 0 .5rem; border-radius: var(--sg-radius-pill); border: 1px solid var(--sg-line-control);
@@ -508,6 +516,9 @@ input.ip { width: 11.5rem; font-weight: 600; direction: ltr; }
    sunset: that means "act" or "yours". */
 .saved { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .45rem; font: var(--sg-text-weight) var(--sg-text-label)/1.35 var(--sg-font-text); color: var(--sg-text-2); }
 .saved time { white-space: nowrap; }
+/* on a card: "Saved" and its date always on two lines, so every card's date sits at the same place */
+.save .saved .sv { display: grid; }
+.save .saved time { white-space: normal; }
 .newest { display: inline-flex; align-items: center; min-height: 1.25rem; padding: 0 .5rem; border-radius: var(--sg-radius-pill); border: 1px solid var(--sg-line-control);
   color: var(--sg-text-1); font-size: .75rem; font-weight: 600; line-height: 1.15; white-space: nowrap; }
 @media (hover: hover) and (pointer: fine) { .save:hover { border-color: rgb(255 255 255 / .3); background: var(--sg-surface-2); } }
@@ -1026,7 +1037,24 @@ html:has(.wdx-shell[data-wdx-full="true"]) { overflow: hidden; }
 .bs-3d { display: grid; gap: var(--sg-space-2); margin: var(--sg-space-3) 0; }
 .bs-3d-head { gap: .5rem; }
 .b3d { display: grid; gap: .6rem; --opv-accent: var(--sg-lagoon); --opv-accent-rgb: 70 222 214; }
-.b3d .b3d-view { aspect-ratio: 3 / 4; max-height: 60vh; }
+.b3d .b3d-view { width: 100%; height: clamp(21rem, 55vh, 45rem); }
+.b3d, .b3d-stage, .b3d-picks label, .bs-grid > .cl-sliders { min-width: 0; }
+.b3d-stage { position: relative; isolation: isolate; }
+.b3d-picks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: .5rem; }
+.b3d-picks label { display: grid; gap: .2rem; font-size: var(--sg-text-label); color: var(--sg-text-2); }
+.b3d-picks select { min-width: 0; width: 100%; text-overflow: ellipsis; }
+.b3d-overlay { display: flex; gap: .35rem; flex-wrap: wrap; justify-content: center; padding-block: .35rem; }
+.b3d-overlay .btn:first-child { margin-right: auto; }
+.b3d-overlay .btn { background: #151629ee; color: white; }
+.b3d-filters { display: flex; flex-wrap: wrap; gap: .35rem; margin-block: .8rem; }
+.b3d-filters .btn[aria-pressed=true], .b3d-overlay .btn[aria-pressed=true] { background: var(--sg-lagoon); color: #101327; }
+.b3d-dots { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.b3d-dots button { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; padding: 0; width: 1.6rem; height: 1.6rem; background: transparent; border: none; cursor: pointer; }
+.b3d-dots button::after { content: ""; display: block; margin: auto; width: .75rem; height: .75rem; background: #172535; border: 3px solid var(--sg-lagoon); border-radius: 50%; box-shadow: 0 0 0 1px #172535; }
+.b3d-dots button[aria-pressed=true]::after { background: white; border-color: #ff719a; }
+.bs-grid.is-docked .cl-sl-list { grid-template-columns: minmax(0, 1fr); }
+.bs-grid.is-docked .cl-sl { padding-block: .45rem; border-bottom: 1px solid var(--sg-line-1); }
+.bs-grid.is-docked .cl-sl input { width: 100%; }
 .b3d-canvas, .b3d-canvas canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .b3d-banner { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; }
 .b3d-banner p { margin: 0; }
@@ -1119,6 +1147,9 @@ html:has(.wdx-shell[data-wdx-full="true"]) { overflow: hidden; }
 .cl-stage { margin-top: 1.5rem; }
 .cl-parts { border: 0; padding: 0; margin: .75rem 0; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; }
 .cl-parts legend { float: left; font-weight: 600; margin-right: .5rem; color: var(--sg-text-1); }
+/* 1.65.0 (parttoggle): the cache-coverage hint on a part's toggle, so the part that loads the game's default is the obvious one to untick */
+.cl-part-cov { display: inline-flex; align-items: center; gap: .3rem; margin-inline-start: .4rem; font-size: var(--sg-text-label); color: var(--sg-text-2); }
+.cl-part-cov svg { flex: none; inline-size: .9rem; block-size: .9rem; }
 .cl-back { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .5rem 0 .75rem; }
 /* Character looks: body sliders (from expcodes' fork, PR #332); in NPC swap too (1.59.1) */
 .ns-sliders > .cl-sliders { margin: 0; border: 0; padding: 0; background: none; }
@@ -1686,6 +1717,15 @@ button.w3e-wpic { cursor: pointer; }
 .w3e-states .oe-hash { grid-column: 1 / -1; justify-self: start; }
 .w3e-adv-nm, .w3e-codes span { font-size: var(--sg-text-small); color: var(--sg-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .w3e-codes li { display: flex; justify-content: space-between; gap: .6rem; align-items: center; }
+/* "Add any item" (outfitfreedom-165): the 3D preview of a typed/pasted code, the thumbnail or a clean placeholder */
+.w3e-anyinfo { display: flex; align-items: center; gap: .6rem; }
+.w3e-anyinfo[hidden] { display: none; }
+.w3e-anyinfo-pic { position: relative; display: block; width: 3rem; height: 3rem; flex: none; border-radius: 10px; overflow: hidden; background: var(--w3e-pic); }
+.w3e-anyinfo-pic img { width: 100%; height: 100%; object-fit: contain; }
+.w3e-anyinfo-pic:is(.is-ph, .is-ic) { display: grid; place-items: center; color: var(--sg-text-3); }
+.w3e-anyinfo-pic:is(.is-ph, .is-ic) .icon { width: 1.3rem; height: 1.3rem; }
+.w3e-anyinfo-txt { display: grid; gap: .1rem; min-width: 0; font-variant-numeric: tabular-nums; }
+.w3e-anyinfo-txt > span:first-child { font-weight: 650; color: var(--sg-text-1); }
 
 .toast-act { margin-inline-start: .3rem; }
 
@@ -2728,6 +2768,11 @@ button.w3e-wpic { cursor: pointer; }
 .ns-card-pc { font-size: var(--sg-text-label); color: var(--sg-text-2); }
 /* 1.60.0 (npcskin): a look whose skin may not match its character, and Keep the own skin under What to change */
 .ns-card-skin, .ns-card-note { font-size: var(--sg-text-label); color: var(--sg-text-2); }
+/* 1.65.0 (cachecover): the cache-coverage preview, a small row saying which parts render in the game */
+.ns-card-cov { display: flex; align-items: center; gap: .3rem; font-size: var(--sg-text-label); color: var(--sg-text-2); }
+.ns-card-cov svg { flex: none; inline-size: .9rem; block-size: .9rem; }
+.ns-card-cov.is-ok { color: var(--sg-sign-green-text); }
+.ns-card-cov.is-miss { color: var(--sg-text-2); }
 .cl-parts .cl-ownskin-note { flex-basis: 100%; margin: 0; }
 .ns-card-act { grid-area: act; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sg-space-2); }
 .ns-card-act .pa-tile-s { margin-inline-start: 0; }
@@ -2806,8 +2851,8 @@ button.w3e-wpic { cursor: pointer; }
 .bs-grid { display: grid; gap: var(--sg-space-3); align-items: start; }
 .bs-grid > .bs-3d { margin: 0; }
 @media (min-width: 64rem) {
-  .bs-grid.is-docked { grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem); }
-  .bs-grid.is-docked > .bs-3d { grid-column: 2; grid-row: 1; position: sticky; top: var(--sg-space-3); align-self: start; max-height: calc(100vh - 2 * var(--sg-space-3)); overflow: auto; }
+  .bs-grid.is-docked { grid-template-columns: minmax(0, 1fr) minmax(22rem, 45%); }
+  .bs-grid.is-docked > .bs-3d { grid-column: 2; grid-row: 1; position: sticky; top: var(--pm-top, 7rem); align-self: start; max-height: calc(100vh - var(--pm-top, 7rem) - .5rem); overflow: auto; }
   .bs-grid.is-docked > .cl-sliders { grid-column: 1; grid-row: 1; }
 }
 @media (max-width: 600px) {
@@ -3363,7 +3408,7 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
 }
 .dl-slots:empty { display: none; }
 .dl-slots { display: grid; gap: var(--sg-space-2); padding-inline-start: calc(2.75rem + var(--sg-space-4) + 1rem); }
-.saves.wrap { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; }
+.saves.wrap { margin: 0; padding: 0; }
 .dl-more > summary {
   display: inline-flex; align-items: center; gap: .55rem; min-height: var(--sg-control-h); cursor: pointer; list-style: none; border-radius: var(--sg-radius-sm);
   font-weight: 600; color: var(--sg-text-2);

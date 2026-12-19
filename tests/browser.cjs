@@ -128,6 +128,19 @@ let browser;
         await page.locator('#undo').click();
         assert.equal(await page.locator('#pending').isVisible(),false);
       }
+      if(id==='wd-tab-editor'){
+        await page.locator('[data-wdx-preview]').evaluate(e=>e.click());
+        await page.locator('[data-wdx-src="other"]').click({timeout:8000});
+        const tile=page.locator('[data-wdx-oc-try]');
+        await tile.first().waitFor({state:'attached',timeout:6000});
+        await page.locator('[data-wdx-oc-char="jason"]').click();
+        const search=page.locator('[data-wdx-oc-q]');
+        await search.fill('000e4270');
+        await page.locator('[data-wdx-oc-try][data-wdx-id="000e4270"]').waitFor({state:'attached'});
+        await page.locator('[data-wdx-oc-qx]').click();
+        assert.equal(await search.inputValue(),'');
+        await page.locator('[data-wdx-preview]').evaluate(e=>e.click());
+      }
       if (id==='ga-tab-merge') await page.locator('[data-act="st-exit"]:visible').first().click();
     }
   }

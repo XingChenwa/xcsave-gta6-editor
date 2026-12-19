@@ -42,7 +42,7 @@ def move_js(text, line):
     body, tail = text.split('chunks.push(shim);', 1)
     def move(m):
         n = int(m.group())
-        if body[:m.start()].endswith('ecmaVersion:'):
+        if body[:m.start()].endswith(('ecmaVersion:', 'AbortSignal.timeout(')):
             return m.group()
         index = int(body[:m.start()].endswith('source['))
         return str(line(n + index) - index)
@@ -90,7 +90,11 @@ def main():
         changes[p] = move(p.read_text('utf8'), offsets(path))
     for rel in ('module/README.md','module/ui/index.html'):
         p = ROOT/rel
-        changes[p] = p.read_text('utf8').replace(old,new).replace(pin['version'],version)
+        # Only update the current attribution. Historical release notes keep their source links.
+        changes[p] = ''.join(
+            row.replace(old,new).replace(pin['version'],version)
+            if rel.endswith('.html') or '提取第五步 Edit' in row else row
+            for row in p.read_text('utf8').splitlines(keepends=True))
     meta = ROOT/'module/module.json'
     data = json.loads(meta.read_bytes())
     base, number = data['version'].rsplit('.',1)
