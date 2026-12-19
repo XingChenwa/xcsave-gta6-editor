@@ -85,7 +85,12 @@ def add(root):
     leaf='sdimg_SAVEDATASARC0002'
     folder=root/'image-003'/leaf
     folder.mkdir(exist_ok=True,parents=True)
-    (folder/'SARC0002').write_bytes(save())
+    import charlooks
+    def own(who):
+        kits = [(int(key,16),0x44e21c90) for group in ('face','hair','body')
+                for key in charlooks.OWN_LOOK[who][group]]
+        return {0x3db5f65a: (kits,0,0)}
+    (folder/'SARC0002').write_bytes(save(own('lucia'),own('jason')))
     fixture.write_sfo(folder)
     doc['images'].append(dict(prefix='image-003',leaf=leaf,titleId='PPSA01547'))
     m.write_text(json.dumps(doc))

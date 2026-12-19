@@ -142,7 +142,7 @@ export function create(ctx = {}) {
   let npcIdx = null, npcWant = '';
   const npcNow = w => { try { return M?.N ? M.N.lookId(host.npcLook?.(w)) : (host.npcLook?.(w)?.id || ''); } catch { return ''; } };
   function npcIndex() {
-    const a = host.models3d?.()?.assets, b = typeof a?.base === 'string' ? a.base : '';
+    const a = host.models3d?.()?.remote, b = typeof a?.base === 'string' ? a.base : '';
     if (!b || !M?.N) return Promise.resolve(null);
     if (npcIdx?.base === b) return npcIdx.p;
     const path = typeof a.npc === 'string' && /^(?!.*\.\.)[A-Za-z0-9_][A-Za-z0-9_./-]{0,200}\.json$/.test(a.npc) ? a.npc : M.N.INDEX;

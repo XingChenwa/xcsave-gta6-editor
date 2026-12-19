@@ -28,7 +28,8 @@ class Handler(editor.EditorRoutes, BaseHTTPRequestHandler):
         self.send_header('Cache-Control', 'private, max-age=86400' if ctype=='image/webp' else 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Referrer-Policy', 'no-referrer')
-        self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'")
+        models = ' https://savegarage.dev/assets3d/' if self.server.gallery.online else ''
+        self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob: data:" + models + "; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'")
         for key,val in (headers or {}).items():
             self.send_header(key,val)
         self.end_headers()
@@ -64,8 +65,11 @@ class Handler(editor.EditorRoutes, BaseHTTPRequestHandler):
             return self._send(403, {'error':'origin'})
         if self.headers.get('Origin', 'http://'+host) != 'http://'+host:
             return self._send(403, {'error':'origin'})
-        if path == '/api/loading' and self.command == 'GET':
-            return self._send(200, {'loading': not self.server.loaded.is_set()})
+        # Respond from /api/state immediately on a fast startup. Older host
+        # probes still get a complete state, never a partial slot list.
+        if path == '/api/state' and url.query == 'progress' and not self.server.loaded.is_set():
+            index, total = self.server.progress
+            return self._send(200, dict(loading=True, index=index, total=total))
         self.server.loaded.wait()
         if self.command == 'POST':
             length = int(self.headers.get('Content-Length','0'))
@@ -80,7 +84,7 @@ class Handler(editor.EditorRoutes, BaseHTTPRequestHandler):
                 return self.editor_post(path,body)
         with editor.LOCK:
             if path == '/api/state':
-                return self._send(200, self.server.workspace.public())
+                return self._send(200, dict(self.server.workspace.public(), online3d=self.server.gallery.online))
             if path == '/api/models3d':
                 return self._send(200, {'available':False, 'models':{}, 'vehicles':{}, 'weapons':{}})
             return self.editor_get(url)
@@ -104,8 +108,10 @@ class Handler(editor.EditorRoutes, BaseHTTPRequestHandler):
 
 
 def load_workspace(service):
+    def report(index, total):
+        service.progress = index, total
     try:
-        service.workspace = Workspace(os.getenv('XCSAVE_WORKSPACE_PATH'),os.getenv('XCSAVE_WORKSPACE_ID'))
+        service.workspace = Workspace(os.getenv('XCSAVE_WORKSPACE_PATH'), os.getenv('XCSAVE_WORKSPACE_ID'), report)
     except Exception as e:
         service.workspace = Workspace(None,None)
         reason = str(e) if isinstance(e, Conflict) else '无法读取目录或清单，请检查备份和文件权限'
@@ -121,6 +127,7 @@ def main():
         service.gallery = Gallery(editor.UI/'gallery', editor.DATA/'images',
                                   online=online_images(os.getenv('XCSAVE_MODULE_CONFIG')))
         # Serve the shell while the bundled Python runtime verifies potentially large ASAVs.
+        service.progress = (0, 0)
         service.loaded = threading.Event()
         threading.Thread(target=load_workspace, args=(service,), daemon=True).start()
         try:

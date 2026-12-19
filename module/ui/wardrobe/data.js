@@ -206,7 +206,7 @@ export function create(ctx = {}) {
 
   // ---- loading
   async function loadOne(who, force) {
-    const a = m3d()?.manifest?.web3d === false ? null : await assets();
+    const a = m3d()?.manifest ? null : await assets();
     let C = null;
     if (a) {
       const path = typeof a.hint?.[who] === 'string' ? a.hint[who] : `wardrobe/${who}.json`;

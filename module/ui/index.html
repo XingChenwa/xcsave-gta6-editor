@@ -26,17 +26,24 @@
 <header class="xc-row xc-head" data-no-i18n>
 <button data-act="tab" data-tab="overview" class="xc-brand"><b>VI</b> 剧情存档编辑器</button>
 <span id="scope" hidden></span>
+<button type="button" id="models" class="btn small quiet" hidden aria-pressed="false" title="从 savegarage.dev 加载公开模型，仅用于预览">开启在线 3D</button>
 <select id="slots" aria-label="切换存档槽" disabled></select>
 </header>
 <div id="issues" role="status"></div>
 <p id="local-only" class="note" data-no-i18n hidden>本地副本未关联主机。保存后如需传回，请在原 PS5 备份中选择「导入替换」，预览并确认传回。</p>
 <main id="main" tabindex="-1">正在读取工作区…</main>
+<div id="xc-retry" hidden data-no-i18n><button type="button" class="btn small" onclick="location.reload()">重新连接</button> 可在 XC Save 的「设置 → 客户端日志」中检查模块状态。</div>
+<script>
+window.xcBootTimer=setTimeout(()=>{
+  document.getElementById('xc-retry').hidden=false;
+},15000);
+</script>
 <footer data-no-i18n><p id="ga-live" class="vh"></p>
 <p>Based on Save Garage by NotHGM (<a href="https://github.com/NotHGM/save-garage">https://github.com/NotHGM/save-garage</a>)</p>
 <p>非官方修改版，未经 NotHGM 审核或支持。GPL v3 及 NOTICE 附加条款适用。</p>
 <details><summary>关于和致谢</summary>
 <p>Based on Save Garage by NotHGM (<a href="https://github.com/NotHGM/save-garage">https://github.com/NotHGM/save-garage</a>)</p>
-<p>基于 1.65.0 修改，适配 XC Save 的 PS5 剧情存档工作区。部分图片按需从 savegarage.dev 加载，缓存在本机。不上传存档，不加载在线 3D 模型。图片来源见 ui/art/CREDITS.md 和 README.md。</p></details>
+<p>基于 1.65.0 修改，适配 XC Save 的 PS5 剧情存档工作区。部分图片按需从 savegarage.dev 加载，缓存在本机。打开在线 3D 后会从同一站点请求模型目录和所选资源，不上传存档。图片来源见 ui/art/CREDITS.md 和 README.md。</p></details>
 </footer>
 <section class="pending" id="pending" aria-label="修改清单" hidden></section>
 <div class="toast" id="toast" role="status"></div>

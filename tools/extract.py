@@ -113,7 +113,8 @@ for rel, old, new in [
      'if (!base) return null;'),
     ('map3d/data.js', 'const [tiles, sat, old] = await Promise.all(',
      "const [tiles, sat, old] = base.endsWith('/gallery/map/') ? [null, await getJson(base + 'sat/meta.json'), null] : await Promise.all("),
-    ('wardrobe/data.js', 'const a = await assets();', 'const a = m3d()?.manifest?.web3d === false ? null : await assets();')
+    ('wardrobe/viewer.js', 'const a = host.models3d?.()?.assets,', 'const a = host.models3d?.()?.remote,'),
+    ('wardrobe/data.js', 'const a = await assets();', 'const a = m3d()?.manifest ? null : await assets();')
 ]:
     p = ui/rel
     p.write_text(p.read_text('utf8').replace(old, new), encoding='utf8')

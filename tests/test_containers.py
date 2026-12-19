@@ -51,6 +51,30 @@ class ContainerTests(unittest.TestCase):
     def files(self):
         return {p:p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
 
+    def test_fast_open_reports_progress_and_defers_full_checks(self):
+        events = []
+        with patch('workspace.storycheck.Save', side_effect=AssertionError('unexpected full scan')):
+            w = Workspace(self.root, 'smoke', lambda *row: events.append(row))
+        self.assertEqual(len(w.slots), 3, w.issues)
+        self.assertEqual(events, [(1,3),(2,3),(3,3)])
+        before = self.files()
+        with patch('workspace.storycheck.Save', side_effect=ValueError('bad envelope')), patch('workspace.os.replace') as replace:
+            with self.assertRaises(InvalidSave):
+                self.w.commit(self.body())
+            replace.assert_not_called()
+        self.assertEqual(self.files(),before)
+
+    def test_bad_envelope_never_written(self):
+        # The beta can inspect this file by index. Reject modifications before staging.
+        raw = self.plain.replace(b'CodeSaveBlocks', b'CodeSaveBroken', 1)
+        self.manual.write_bytes(raw)
+        w = Workspace(self.root, 'smoke')
+        self.assertEqual(len(w.slots), 3, w.issues)
+        with self.assertRaises(InvalidSave):
+            w.commit(dict(selectionId=w.version,items=[
+                dict(slot=w.slots[0]['file'],money=[fixture.change(raw,0,'cash',2900)])]))
+        self.assertEqual(self.manual.read_bytes(),raw)
+
     def test_commit_formats_and_reopen(self):
         before = self.files()
         self.assertEqual(self.w.commit(self.body()),{'saved':2})

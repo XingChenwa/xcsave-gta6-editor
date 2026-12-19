@@ -15,8 +15,9 @@ source[30075]="  ];";
 // XC Save embeds without allow-modals. Await a dialog in the same frame.
 const salonPrompt = source.some(line=>line.includes('function wdSalonConfirm('));
 for (let i=0; i<source.length; i++) {
-  // Body preview needs remote 3D meshes. Keep the slider editor available offline.
-  if (source[i].includes('const preview = `<div class="bs-3d"')) source[i]="    const preview = '';";
+  if (source[i].includes('const preview = `<div class="bs-3d"')) {
+    source[i]=source[i].replace('const preview = ', "const preview = !S.models3d?.manifest?.web3d ? '' : ");
+  }
   if(salonPrompt) {
     source[i]=source[i].replace(/^  function (wdSalonConfirm|onWardrobe)\(/,'  async function $1(')
       .replace('!wdSalonConfirm(', '!await wdSalonConfirm(');
@@ -45,6 +46,17 @@ for (const n of body) {
   if (n.type==='FunctionDeclaration' || n.type==='VariableDeclaration') {
     if (stubs.has(n.id?.name||n.declarations?.[0].id.name)) continue;
     let txt=str.slice(n.start,n.end);
+    if (n.id?.name==='m3dGetJson') {
+      txt=txt.replace("const dec = new TextDecoder(), parts = [];", "const dec = new TextDecoder(), parts = []; let received=0;")
+        .replace('parts.push(dec.decode(value,', 'received+=value.byteLength; xcModelProgress(received); parts.push(dec.decode(value,');
+    }
+    if (n.id?.name==='m3dManifest') {
+      // Keep portraits, thumbnails, and map requests on the existing local gallery.
+      txt=txt.replace("await m3dFetchJson(new URL('manifest.json', base).href)", "await m3dGetJson(new URL('manifest.json', base).href, {stall:15e3, cap:90e3})")
+        .replace(/^[ \t]*const side = async [^\n]+\n/m,'')
+        .replace(/out\.thumbs = [\s\S]*?out\.web3d = true;/, 'out.web3d = true;');
+      if(txt.includes('await side(') || !txt.includes('out.web3d = true;')) throw Error('Review 3D manifest extraction');
+    }
     if (n.id?.name==='paCard') {
       txt=txt.replace('paAv(id, name)', "npcfFace({name, model: 'cs_'+id}, paAv(id, name))");
     }
@@ -63,7 +75,7 @@ for (const n of body) {
     chunks.push(txt);
   }
 }
-chunks.push(lines(31777,31777)+lines(31846,31849)+lines(31852,31865)+lines(32030,32030)+lines(32048,32048)+lines(31897,31917)+lines(32269,33206)+'\n  });');
+chunks.push(lines(31777,31777)+lines(31846,31849)+lines(31852,31865)+lines(32030,32030)+lines(32040,32040)+lines(32042,32048)+lines(31897,31917)+lines(32269,33206)+'\n  });');
 chunks.push('function changes(s) {\nconst st=S.state,d=draftOf(s.file);\n'+lines(31598,31712)+'return list;\n}');
 chunks.push(shim);
 const code='(()=>{\n'+chunks.join('\n\n').replace('gaCarImg(key, cls)', 'gaCarImg(key, cls, carFallback(m))')+'\n})();';
@@ -89,6 +101,8 @@ const output=lines(1,2)+'// Modified for XC Save on 2026-12-19. Edit step with p
 if (!output.includes("path === '/api/patch-many' ? undefined")) throw Error('Multi-slot save timeout guard missing');
 fs.writeFileSync('module/ui/app.js',output.replaceAll('href="#i-','href="icons.svg#i-')
    .replace("tiles: assets ? assets + 'map/m3d/' : null", "tiles: null")
+   .replaceAll("new URL(S.models3d?.assets?.base || '').host", "new URL(S.models3d?.remote?.base || '').host")
+   .replace('assets: S.models3d.assets, baked:', 'assets: S.models3d.remote, baked:')
    .replaceAll('target="_blank"', ''));
 console.log(used.size,roots.length,output.length);
 console.log([...new Set(scope.analyze(acorn.parse(output,opts),{ecmaVersion:2024,optimistic:true}).globalScope.through.map(r=>r.identifier.name))].join(' '));

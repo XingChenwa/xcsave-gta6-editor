@@ -30,3 +30,6 @@ footer a {color:inherit}
   .pa-face:nth-child(-n+2) .npcf-big {inset-inline-start:0;inset-block-start:calc(100% + .5rem)}
 }
 @media(max-width:680px){#slots{max-width:100%;width:100%}.xc-row{gap:8px}#pending .btn{font-size:13px;padding:8px}}
+#xc-retry {margin:1rem var(--sg-gutter);color:var(--sg-text-2)}
+#models[aria-pressed="true"] {background:#542b61;color:white;border-color:#f293cf}
+#models[hidden],#xc-retry[hidden] {display:none}

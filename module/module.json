@@ -5,10 +5,10 @@
   "name": "GTA VI · 剧情存档编辑器",
   "shortName": "GTA VI",
   "subtitle": "剧情模式 · PS5",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "minHostVersion": "0.1.0",
   "homepage": "https://github.com/XingChenwa/xcsave-gta6-editor",
-  "description": "编辑 PS5 的 GTA VI 剧情存档，逐槽识别 JSAV 和 ASAV 并按原格式保存。支持金钱、车库、衣柜、角色、进度和统计。Save Garage 非官方修改版。",
+  "description": "编辑 PS5 的 GTA VI 剧情存档，逐槽识别 JSAV 和 ASAV 并按原格式保存。支持金钱、车库、衣柜、角色、进度和统计，可按需开启在线 3D 预览。Save Garage 非官方修改版。",
   "authors": [
     {
       "name": "XingChenwa（XC Save 适配）",
@@ -40,7 +40,7 @@
     "仅写入用户确认修改的剧情存档文件",
     "通过本机回环端口显示编辑器",
     "在模块数据目录保存图片缓存和车库预设",
-    "按需从 savegarage.dev 加载公开图片，可在模块设置中关闭"
+    "按需从 savegarage.dev 加载公开图片和用户开启的 3D 模型，可在模块设置中关闭"
   ],
   "capabilities": [
     "edit",

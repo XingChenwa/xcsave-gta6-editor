@@ -127,6 +127,13 @@ def save_story(slot, plain):
         raise InvalidSave(slot['inner'] + ' 无法按原 ASAV 格式封装并通过校验，已取消保存。') from exc
 
 
+def validate_story(data):
+    try:
+        storycheck.Save(data)
+    except (ValueError, struct.error, RecursionError) as e:
+        raise InvalidSave('JSAV 数据块或索引校验失败，已取消写入') from e
+
+
 def parse(data):
     if data[:4] != b'JSAV':
         raise InvalidSave('无法识别剧情文件，需要 JSAV 或受支持的 ASAV')
@@ -134,10 +141,17 @@ def parse(data):
         raise InvalidSave('存档文件长度异常，文件可能损坏')
     if struct.unpack_from('<I', data, 4)[0] != 3:
         raise InvalidSave('当前模块只支持 JSAV 版本 3')
-    try:
-        storycheck.Save(data)
-    except (ValueError, struct.error, RecursionError) as e:
-        raise InvalidSave('JSAV 数据块或索引校验失败，文件可能损坏') from e
+    # Open with the inexpensive beta index checks. Defer the full JSON and
+    # envelope walk until save, then validate both the input and staged output.
+    count = sum(struct.unpack_from('<II', data, 8))
+    end = 16 + 20 * count
+    if not 1 <= count <= 10000 or end > len(data):
+        raise InvalidSave('JSAV 目录校验失败')
+    for i in range(count):
+        pos, size = struct.unpack_from('<II', data, 28 + 20 * i)
+        if not size or pos < end or pos + size > len(data):
+            raise InvalidSave('JSAV 分区范围校验失败')
+        end = pos + size
     info = money.scan(data)
     try:
         ammo = savedit.ammo(savedit.section(data, money.SEC_INV))
@@ -160,7 +174,8 @@ def stage(path, data):
 
 
 class Workspace:
-    def __init__(self, location, wid):
+    def __init__(self, location, wid, progress=None):
+        self.progress = progress
         self.root = Path(location).resolve(strict=True) if location else None
         self.wid = wid
         self.scope = None
@@ -197,7 +212,9 @@ class Workspace:
         self.scope = scope if scope in ('slot', 'game', 'all') else None
         seen = set()
         other_game = matched = False
-        for row in manifest['images']:
+        for index, row in enumerate(manifest['images'], 1):
+            if self.progress:
+                self.progress(index, len(manifest['images']))
             if not isinstance(row, dict):
                 raise Conflict('工作区镜像信息无效')
             title = str(row.get('titleId') or '').strip().upper()
@@ -300,6 +317,7 @@ class Workspace:
             if not slot or name in prepared:
                 raise ValueError('存档槽不存在或重复')
             self.verify(slot)
+            validate_story(slot['_bytes'])
             with charlooks.session_scope(editor.charlooks_customs()):
                 data, log = savedit.apply(slot['_bytes'], editor.patch_edits(item))
             if not log:
@@ -319,6 +337,7 @@ class Workspace:
                 if (actual != disk or actual[:4] != slot['_disk'][:4] or len(actual) > MAX_SIZE
                         or read_story(actual, slot['inner']) != data):
                     raise InvalidSave(slot['inner'] + ' 临时文件格式或回读内容不一致，已取消保存')
+                validate_story(data)
                 checked[p] = parse(data)
             for slot, _, disk in prepared.values():
                 self.verify(slot)

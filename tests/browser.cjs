@@ -18,6 +18,18 @@ let browser;
   const outer=await browser.newPage({viewport:{width:1250,height:820}});
   outer.setDefaultTimeout(15000);
   if(!process.env.TEST_GALLERY) await outer.route('**/gallery/**/*.webp',r=>r.abort());
+  let remote=0, polls=0;
+  await outer.route('**/api/state?progress',r=>{
+    if(++polls===1) return r.fulfill({json:{loading:true,index:1,total:4}});
+    return r.continue();
+  });
+  await outer.route('https://savegarage.dev/assets3d/**',r=>{
+    remote++;
+    if(remote===1) return r.abort();
+    return r.fulfill({json:{format:'save-garage-web3d/1',characters:{
+      lucia:{base:{file:'characters/lucia/test.glb',bytes:10}}
+    }},headers:{'access-control-allow-origin':'*'}});
+  });
   const errors=[];
   outer.on('pageerror',e=>{errors.push(e);console.log(e.stack.slice(0,520))});
   outer.on('console',m=>{if(m.type()==='error'&&!m.text().startsWith('Failed to load resource')) console.log(m.text().slice(0,180))});
@@ -50,6 +62,13 @@ let browser;
   console.log((await page.locator('body').innerText()).slice(0,280));
   await outer.screenshot({path:'.work/home.png'});
   const tab=async id=>{await page.locator('[data-act="tab"][data-tab="'+id+'"]').first().click();await page.waitForTimeout(350)};
+  assert.ok(polls>=2);
+  assert.equal(remote,0);
+  assert.equal(await page.locator('#xc-retry').isVisible(),false);
+  await page.click('#models');
+  await page.waitForFunction(()=>!document.querySelector('#models').disabled);
+  assert.equal(remote,1);
+  assert.equal(await page.locator('#models').getAttribute('aria-pressed'),'false');
   await tab('money');
   await checkPicture('img[src*="-avatar-256.webp"]');
   await outer.screenshot({path:'.work/money.png'});
@@ -144,6 +163,14 @@ let browser;
       if (id==='ga-tab-merge') await page.locator('[data-act="st-exit"]:visible').first().click();
     }
   }
+  await tab('body');
+  await page.click('#models');
+  await page.locator('#models[aria-pressed="true"]').waitFor();
+  await page.locator('[data-act="bs-3d"]').waitFor();
+  assert.equal(remote,2);
+  await page.click('#models');
+  await page.locator('[data-act="bs-3d"]').waitFor({state:'detached'});
+  assert.equal(await page.locator('#models').getAttribute('aria-pressed'),'false');
   assert.equal(errors.length,0);
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{child.kill();await browser?.close()});
 
