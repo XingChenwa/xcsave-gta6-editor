@@ -1,6 +1,8 @@
 const {chromium,webkit}=require('../.work/node_modules/playwright-core');
 const path=require('node:path'), cp=require('node:child_process'), fs=require('node:fs');
 const assert = require('node:assert/strict');
+const {createServer}=require('node:net');
+const {once}=require('node:events');
 const python=process.platform==='win32'?'python':'python3';
 const tmp=fs.mkdtempSync(path.resolve('.work/模块 测试-'));
 const input=path.resolve(process.argv[2]||'module');
@@ -11,13 +13,17 @@ cp.execFileSync(python,['-B','-c',"import sys,pathlib;sys.path[:0]=[sys.argv[1]+
 const manifest=path.join(root,'workspace.json');
 fs.writeFileSync(manifest,JSON.stringify({...JSON.parse(fs.readFileSync(manifest)),decryptScope:'game',localOnly:true}));
 cp.execFileSync(python,['-B','-c',"import sys,pathlib;sys.path.insert(0,'tests');from test_containers import container;p=next(pathlib.Path(sys.argv[1]).rglob('memory.dat'));p.write_bytes(container(p.read_bytes(),b'SARC0015'));(p.parent/'chives.dat').unlink()",root],{env:{...process.env,XC_MODULE:base}});
-const port=30000+Math.floor(Math.random()*20000),url='http://127.0.0.1:'+port;
-const env={...process.env,XCSAVE_MODULE_DATA_DIR:path.join(tmp,'data'),XCSAVE_WORKSPACE_PATH:root,XCSAVE_WORKSPACE_ID:'smoke',XCSAVE_PORT:String(port)};
 const mod=JSON.parse(fs.readFileSync(path.join(base,'module.json')));
 const command=mod.entry.command.includes('/')?path.join(base,mod.entry.command):python;
-const child=cp.spawn(command,mod.entry.args,{cwd:path.resolve(base,mod.entry.workingDir||'.'),env,windowsHide:true,stdio:'inherit'});
-let browser;
+let browser,child;
 (async()=>{
+  // Ask the OS for a free loopback port. Windows runners reserve some ranges.
+  const probe=createServer().listen(0,'127.0.0.1');
+  await once(probe,'listening');
+  const {port}=probe.address(),url='http://127.0.0.1:'+port;
+  await new Promise(resolve=>probe.close(resolve));
+  const env={...process.env,XCSAVE_MODULE_DATA_DIR:path.join(tmp,'data'),XCSAVE_WORKSPACE_PATH:root,XCSAVE_WORKSPACE_ID:'smoke',XCSAVE_PORT:String(port)};
+  child=cp.spawn(command,mod.entry.args,{cwd:path.resolve(base,mod.entry.workingDir||'.'),env,windowsHide:true,stdio:'inherit'});
   browser=process.platform==='darwin'||process.env.XC_BROWSER==='webkit'?
     await webkit.launch({headless:true}):await chromium.launch({channel:'msedge',headless:true});
   const outer=await browser.newPage({viewport:{width:1250,height:820}});
@@ -222,7 +228,7 @@ let browser;
   await page.locator('[data-act="bs-3d"]').waitFor({state:'detached'});
   assert.equal(await page.locator('#models').getAttribute('aria-pressed'),'false');
   assert.deepEqual(errors,[]);
-})().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{child.kill();await browser?.close()});
+})().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{child?.kill();await browser?.close()});
 
 
 
