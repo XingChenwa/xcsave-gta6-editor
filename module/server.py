@@ -8,6 +8,9 @@ import sys
 import threading
 from urllib.parse import urlsplit, unquote
 
+if sys.version_info < (3, 9):
+    raise SystemExit('GTA VI editor requires Python 3.9 or newer.')
+
 BASE = Path(__file__).resolve().parent
 sys.path[:0] = [str(BASE/'engine'), str(BASE)]
 import editor
@@ -126,7 +129,7 @@ def main():
     with ThreadingHTTPServer(('127.0.0.1',int(os.environ['XCSAVE_PORT'])),Handler) as service:
         service.gallery = Gallery(editor.UI/'gallery', editor.DATA/'images',
                                   online=online_images(os.getenv('XCSAVE_MODULE_CONFIG')))
-        # Serve the shell while the bundled Python runtime verifies potentially large ASAVs.
+        # Serve the shell while the workspace loads.
         service.progress = (0, 0)
         service.loaded = threading.Event()
         threading.Thread(target=load_workspace, args=(service,), daemon=True).start()

@@ -1,6 +1,6 @@
 // Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
 'use strict';
-// Modified for XC Save on 2026-12-19. Edit step with public artwork.
+// Modified for XC Save on 2026-12-20. Edit step with public artwork.
 (()=>{
 const $ = (sel, el = document) => el.querySelector(sel);
 
@@ -262,6 +262,8 @@ const ERR = {
     // GIVING A SAFEHOUSE OUT OF STORY ORDER (garage.py, #544)
     save_give_breaks_story: 'A story safehouse, a garage the game never sells or the not-in-game Ocean Beach garage can’t be part of a blanket give: giving one out of order can break the map and the Y Hotel valet. Tick it on its own under Experimental, with its warning, if you really need it.',
     save_safehouse_kept: 'The Y Hotel is kept so its valet (car service) can work. The recovery never removes it.',
+    // RESTORE JASON'S KEY LENTO HOUSE (safehouse.py, GitHub #499, experimental)
+    save_safehouse_not_restorable: 'This save can’t have Jason’s Key Lento house restored: it has no property storage, or no estate entry for the house, so it isn’t a story save Save Garage can restore it in.',
     save_garage_has_cars: 'A car belongs to that garage. Move it to another garage in the game first, then download the save again.',
     save_not_given_by_save_garage: 'That garage stays: the save doesn’t show that Save Garage gave it, so it may have been bought in the game.',
     save_unknown_model: 'A vehicle in the edit isn’t one Save Garage knows. Reload the page and try again.',
@@ -622,7 +624,7 @@ const GETS = new Map();
 function getOnce(path) {
     let p = GETS.get(path);
     if (!p) {
-      p = fetch(path, {cache: 'no-store', signal: AbortSignal.timeout(30000)}).then(async r => ({ok: r.ok, text: await r.text()}));
+      p = xcApiFetch(path, {cache: 'no-store', signal: AbortSignal.timeout(30000)}).then(async r => ({ok: r.ok, text: await r.text()}));
       GETS.set(path, p);
       const done = () => { if (GETS.get(path) === p) GETS.delete(path); };
       p.then(done, done);
@@ -640,7 +642,7 @@ async function api(path, body) {
     let r;
     try {
       if (post) {
-        const res = await fetch(path, {method: 'POST', headers: {'Content-Type': binary ? 'application/octet-stream' : 'application/json'}, body: binary ? body : JSON.stringify(body), signal: path === '/api/patch-many' ? undefined : AbortSignal.timeout(90000)});
+        const res = await xcApiFetch(path, {method: 'POST', headers: {'Content-Type': binary ? 'application/octet-stream' : 'application/json'}, body: binary ? body : JSON.stringify(body), signal: path === '/api/patch-many' ? undefined : AbortSignal.timeout(90000)});
         r = {ok: res.ok, text: await res.text()};
       } else r = await getOnce(path);
     } catch (err) { throw noAnswer(post ? 'POST' : 'GET', path, err); }
@@ -884,6 +886,7 @@ function renderMain() {
     gn3dMount();                                 // Weapon parts' gun in 3D, the same way
     b3dMount();                                  // Body sliders' approximate 3D preview (GitHub #465), the same way
     nw3Mount();                                  // the new Wardrobe (preview), moved into this drawing (or closed)
+    ocatMount();                                 // the classic Outfit editor's NPC clothes catalogue, moved in (or let go)
     if (main.querySelector('[data-gp3d-host]')) gpMount(); else if (GP.viewer || S.ga.pol.want) gpClose();   // the Police section's 3D preview
     if (main.querySelector('[data-ge3d-host]')) geMount(); else if (GE.viewer || S.ga.ge.want) geClose();   // the 3D garage editor
     // the long texts shortened (More help) and the warnings folded now, not a frame later: the page has its final height
@@ -1372,7 +1375,7 @@ function panelMoney(s) {
     const extra = x => x.kind === 'bank' && x.foreignBoxes > 0;
     const help = x => ({savings: `Up to $${nf.format(x.max)}.`,
                         pending: `Queued BuckMe deposits (up to $${nf.format(x.max)}), stored in one inventory slot and split into $${nf.format(x.chunkSize || 0)} ledger chunks so each clears automatically as checking space opens up. Tested on a PS5 by NexusRisen: the money showed as pending in BuckMe, and the game paid it into the account.`,
-                        stash: `Cash hidden in your safehouse stash, up to $${nf.format(x.max)} across ${nf.format(x.boxes || 10)} stash spots. Not tested on a PS5 yet.`,
+                        stash: `Cash in your safehouse bed stash, up to $${nf.format(x.max)}. Mailbox and other property cash is left untouched. Not tested on a PS5 yet.`,
                         cash: `Up to $${nf.format(x.max)}, the size of the wallet.`})[x.kind] || '';
     // 1.53.0 (rd3): the switch past the bank's boxes or BuckMe's default cap sits in a fold under its card ("Need more
     // than $2,000,000?"), open while it is on; the switch, its data-stacks and its help are as before
@@ -2990,6 +2993,60 @@ function nw3Close() {
     NW3.root = null; NW3.inst = null;
   }
 
+const OCAT = {root: null, inst: null, run: null, again: false, bus: null};
+
+function ocatBus() {
+    if (OCAT.bus) return OCAT.bus;
+    const map = new Map();
+    const bus = {
+      on(name, fn) { if (typeof fn !== 'function') return () => {}; (map.get(name) || map.set(name, new Set()).get(name)).add(fn); return () => map.get(name)?.delete(fn); },
+      emit(name, d) { for (const fn of [...(map.get(name) || [])]) { try { fn(d); } catch (e) { console.error('NPC clothes:', e); } } return 0; }};
+    bus.on('item:try', d => ocatWear(d?.id));
+    bus.on('error', d => console.error('NPC clothes:', d));
+    return (OCAT.bus = bus);
+  }
+
+function ocatCtx() {
+    return {
+      bus: ocatBus(), esc, t: T,
+      // a stylesheet of ui/wardrobe/ by file name, added once (the same link the new Wardrobe uses, so neither doubles it)
+      css: name => { if (!/^[a-z0-9-]+\.css$/.test(name) || typeof document === 'undefined') return;
+        if (!document.querySelector(`link[data-wdx-css="${name}"]`)) document.head.insertAdjacentHTML('beforeend', `<link rel="stylesheet" href="wardrobe/${name}${m3dVer()}" data-wdx-css="${name}">`); },
+      host: {who: () => (S.wd.who === 'jason' ? 'jason' : 'lucia'), models3d: () => { m3dRenew(); return S.models3d || null; }, loadModels3d: () => m3dLoad()},
+      // the page's own garment thumbnails (w3eThumb, the same the picker draws), as browse-other expects ({url})
+      data: {thumb: (id, who) => { const u = w3eThumb(who, id); return u ? {url: u} : null; }}};
+  }
+
+async function ocatWear(id) {
+    if (!/^[0-9a-f]{8}$/.test(String(id || ''))) return;
+    const s = slotOf(S.slot); if (!s) return;
+    const who = S.wd.who, f = s.file, sel = OE.sel[f]?.[who];
+    if (!sel || sel === 'current') { toast(T('Pick one of your outfits above, then add an NPC piece to it.')); return; }
+    await oeAddHash(s, who, sel, id);
+  }
+
+function ocatMount() {
+    const ph = main.querySelector('[data-oe-npc-host]');
+    if (!ph) { ocatClose(); return; }
+    if (!OCAT.root) { OCAT.root = document.createElement('div'); OCAT.root.className = 'w3e-npc-root'; }
+    if (OCAT.root.parentNode !== ph) ph.append(OCAT.root);
+    if (OCAT.inst) { OCAT.inst.refresh?.(); return; }
+    if (OCAT.run) { OCAT.again = true; return; }
+    const root = OCAT.root;
+    OCAT.again = false;
+    OCAT.run = import('./wardrobe/browse-other.js' + m3dVer())
+      .then(m => { if (OCAT.root !== root) return null; const inst = m.create(ocatCtx()); inst.mount(root); return Promise.resolve(inst.activate?.()).then(() => inst); })
+      .then(inst => { if (!inst) return; if (OCAT.root === root) { OCAT.inst = inst; if (OCAT.again) { OCAT.again = false; inst.refresh?.(); } } else inst.dispose?.(); })
+      .catch(e => { console.error('NPC clothes:', e); })
+      .finally(() => { OCAT.run = null; });
+  }
+
+function ocatClose() {
+    try { OCAT.inst?.dispose?.(); } catch (e) { console.error('NPC clothes:', e); }
+    OCAT.root?.remove();
+    OCAT.root = null; OCAT.inst = null;
+  }
+
 const W3 = {hidden: new Set(), host: null, viewer: null, who: '', base: '', key: '', want: null, run: null, ctl: null, framed: false, lit: null, pose: '', poses: {},
     lights: 'studio', failed: '', broken: new Set(), loading: 0, done: 0, quality: ''};
 
@@ -3283,7 +3340,7 @@ async function w3dDress(a, b) {
   }
 
 const W3E = {cat: 'all', sub: 'all', q: '', limit: 36, sheet: false, adv: false, open: new Set(), order: null, top: null, typed: false, layer: null, code: '',
-    fav: false, favBk: false, favText: ''};
+    fav: false, favBk: false, favText: '', npc: false};
 
 const W3E_KEY = 'sg-w3e-picker';
 
@@ -3919,9 +3976,17 @@ function w3ePicker(who, c, kits, readOnly, allow = false, sel = '') {
       <label class="w3e-favpaste"><span>Paste favourites here</span><textarea class="in" rows="2" spellcheck="false" data-w3e="favtext" data-no-i18n>${esc(W3E.favText)}</textarea></label>
       <div class="w3e-adv-row"><button type="button" class="btn small" data-act="w3e-fav-import">${ic('upload')}<span>Import favourites</span></button></div></details>` : '';
     const undo = !readOnly && (OE.hist[slotOf(S.slot)?.file] || []).length;
+    // NPC clothes (npcclothesoe-166): a source toggle like the new Wardrobe's (Your wardrobe | NPC clothes), only while
+    // an outfit slot is being edited; when NPC clothes is chosen, browse-other.js is mounted into the host below in
+    // place of the normal picker (ocatMount)
+    const showNpc = W3E.npc && !readOnly;
+    const srcToggle = !readOnly ? `<div class="w3e-src" role="group" aria-label="${esc(T('What to browse'))}">
+      <button type="button" class="w3e-srcb${showNpc ? '' : ' is-on'}" data-act="w3e-src" data-k="wardrobe" aria-pressed="${!showNpc}">${ic('hanger')}<span>Your wardrobe</span></button>
+      <button type="button" class="w3e-srcb${showNpc ? ' is-on' : ''}" data-act="w3e-src" data-k="other" aria-pressed="${showNpc}">${ic('bag')}<span>NPC clothes</span></button></div>` : '';
     return `<section class="w3e-picker${W3E.sheet ? ' is-open' : ''}" id="w3e-picker" aria-labelledby="w3e-pick-h" data-keep="${esc(who)}" data-list="${esc(listKey)}">
       <button type="button" class="w3e-sheetb" data-act="w3e-sheet" aria-expanded="${W3E.sheet}" aria-controls="w3e-picker-body">${ic(W3E.sheet ? 'chevron-down' : 'plus')}<span>${esc(T(W3E.sheet ? 'Close the clothes' : 'Add clothes'))}</span></button>
       <div class="w3e-picker-body" id="w3e-picker-body">
+      ${srcToggle}${showNpc ? `<div class="w3e-npc wdx" data-oe-npc-host></div>` : ''}${showNpc ? '' : `
       <div class="w3e-sec-h"><h4 class="w3e-h" id="w3e-pick-h">Add clothes</h4><span class="w3e-count" role="status">${esc(words.length ? (nItems === 1 ? '1 match' : `${nf.format(nItems)} matches`) : nItems === 1 ? '1 item' : `${nf.format(nItems)} items`)}</span>
         <button type="button" class="btn small quiet w3e-pick-undo" data-act="oe-undo" ${undo ? '' : 'disabled'} title="${esc(T('Undo the last change'))}">${ic('restore')}<span>Undo</span></button></div>
       <search class="finder w3e-search"><span class="search">${ic('search')}<input type="search" class="in" data-w3e="q" aria-label="${esc(T('Search clothes'))}" aria-describedby="w3e-search-help" placeholder="${esc(T('Search clothes, like “bunny” or “boots”'))}" value="${esc(W3E.q)}" autocomplete="off" spellcheck="false" enterkeyhint="search"></span>
@@ -3935,7 +4000,7 @@ function w3ePicker(who, c, kits, readOnly, allow = false, sel = '') {
       ${words.length ? wlHtml(slotOf(S.slot), who, W3E.q) : ''}
       ${skel || (shown.length ? `<ul class="w3e-tiles" aria-label="${esc(T('Clothes'))}">${shown.map((k, i) => (i === firstPart ? `<li class="gg3-part" role="presentation"><span>${esc(T(firstPart ? 'Close matches: not every word matches' : 'Nothing matches every word. Close matches:'))}</span></li>` : '') + tile(k)).join('')}</ul>` : empty)}
       ${tiles.length > shown.length ? `<div class="more"><button class="btn small" data-act="w3e-more">${esc(`Show more (${nf.format(nLeft)} left)`)}</button></div>` : ''}
-      ${favBk}
+      ${favBk}`}
       </div></section>`;
   }
 
@@ -3975,6 +4040,10 @@ function w3eAct(a, b) {
     else if (a === 'w3e-sheet') {
       W3E.sheet = !W3E.sheet; wdRender(true);
       (W3E.sheet ? $('[data-w3e="q"]') : $('[data-act="w3e-sheet"]'))?.focus({preventScroll: true}); return;
+    }
+    else if (a === 'w3e-src') {                  // Your wardrobe | NPC clothes: show the normal picker or the NPC clothes catalogue
+      W3E.npc = k === 'other'; wdRender(true);
+      $(`.w3e-picker [data-act="w3e-src"][data-k="${CSS.escape(k || '')}"]`)?.focus({preventScroll: true}); return;
     }
     wdRender(true);
     if (a === 'w3e-cat' || a === 'w3e-sub') w3eToList();
@@ -4584,11 +4653,22 @@ function wdBulkBar(s, who) {
       ${on.map(([, , warn]) => `<div class="callout danger">${warn()}</div>`).join('')}${sbNote(s.file)}</div>`);
   }
 
+function sbBirdWarn(file) {
+    const sb = sbOf(file);
+    const bird = ((sb && sb.missions) || []).find(m => m.id === 'bird');
+    if (sb && sb.known && bird && bird.done) return '';   // the save is past Bird in the Hand: nothing to warn about
+    return `<div class="callout warn sb-bird" role="note">
+        <p>${esc('Chapter 5 “Bird in the Hand” (the wardrobe in Giorgio’s penthouse) can get stuck if you already own its clothes: the wardrobe there shows empty, so you can’t change clothes or leave the room.')}</p>
+        <p>${esc('Unlocking all clothing before that mission is the usual cause, above all with “Include story items” on. It is best to unlock everything after the story; if you are on or near that mission, hold off, or play it first.')}</p>
+        <p class="note">${esc('Already stuck there? Completion, Experiments, Stuck story missions takes its clothes out again and resets them, as the game had before the mission. Then play Bird in the Hand again from its start.')}</p></div>`;
+  }
+
 function sbNote(file) {
     const sb = sbOf(file);
-    if (sb && sb.known && !sbLeft(file).length) return sbShopNote(file, true);
+    const bird = sbBirdWarn(file);
+    if (sb && sb.known && !sbLeft(file).length) return bird + sbShopNote(file, true);
     const left = sbLeft(file);
-    return sbShopNote(file, true) + `<div class="callout info sb-note" role="note">${left.length ? `<p><span>${esc('Story missions not finished yet in this save:')}</span> <span data-no-i18n>${esc(left.map(m => m.title).join(', '))}</span></p>
+    return bird + sbShopNote(file, true) + `<div class="callout info sb-note" role="note">${left.length ? `<p><span>${esc('Story missions not finished yet in this save:')}</span> <span data-no-i18n>${esc(left.map(m => m.title).join(', '))}</span></p>
         <p>${esc('The bulk buttons leave out the clothes and guns these missions still give or sell, so a mission doesn’t get stuck on an item you already own. Pick one on its own if you want it now.')}</p>` : ''}
         <p>${esc('Adding everything can block story missions. It is best done after finishing the story.')}</p>
         <p class="note">${esc('Already stuck in a mission? Completion, Experiments, Stuck story missions takes its items out again.')}</p></div>`;
@@ -5093,12 +5173,15 @@ function b3dChoices(who, ph) {
 
 function b3dFilter(ph, R) {
     const grid = ph.closest('.bs-grid'), {region, before, dots} = B3.choice;
-    const parts = new Map(R.sliders.map(x => [x.id, b3dRegion(x.name)]));
-    let heading;
-    for (const row of grid.querySelector('.cl-sl-list').children) {
-      if (row.classList.contains('cl-sl-g')) { heading = row; heading.hidden = true; continue; }
-      row.hidden = region !== 'All' && parts.get(row.querySelector('input').dataset.clSlider) !== region;
-      if (!row.hidden && heading) heading.hidden = false;
+    const list = grid && grid.querySelector('.cl-sl-list');   // null when the sliders section is collapsed (Experimental off, no staged edit)
+    if (list) {
+      const parts = new Map(R.sliders.map(x => [x.id, b3dRegion(x.name)]));
+      let heading;
+      for (const row of list.children) {
+        if (row.classList.contains('cl-sl-g')) { heading = row; heading.hidden = true; continue; }
+        row.hidden = region !== 'All' && parts.get(row.querySelector('input').dataset.clSlider) !== region;
+        if (!row.hidden && heading) heading.hidden = false;
+      }
     }
     for (const b of grid.querySelectorAll('[data-b3d-region]')) b.setAttribute('aria-pressed', String(b.dataset.b3dRegion === region));
     for (const [key, on] of Object.entries({before, dots})) ph.querySelector('[data-act="bs-' + key + '"]').setAttribute('aria-pressed', String(on));
@@ -9126,6 +9209,16 @@ async function oeAddHash(s, who, slot, hash) {
     // fires (bad_state, not_compatible, not_shown on Xbox, hides_outfit, garment_dropped), so an impossible write is
     // still refused, switch or not. A known catalogue piece is added as before, without flipping the slot's switch.
     const force = !!tr || !!np || (!known.name && !st), allowed = force || !!t.allowUnwritten;
+    // forcelocalscope-166: a body/skin, body-hair, legs-that-are-skin or full-outfit NPC piece carries its own body
+    // skin and would reset the character's face and torso (a full-ped garment overrides the rendered ped), so it is NOT
+    // forced by default like ordinary clothing: a forced one needs this outfit slot's Experimental "allow pieces the
+    // game hasn't given" switch on first (mirrors ui/wardrobe/browse-other.js skinOrFull). An owned or addable full-body
+    // piece (not forced) is unaffected. Classified from the 3D manifest item (its body/kind flag and raw slot word).
+    const m3it = S.models3d?.manifest?.npcItems?.[who]?.[id] || w3dItem(who, id), m3slot = String(m3it?.slot || '');
+    if (force && !t.allowUnwritten && (m3it?.body === true || m3slot === 'full' || /^body/i.test(m3slot))) {
+      toast(T('A body, skin or full-outfit piece can reset the character’s face and body. Turn on “Allow pieces the game hasn’t given” (Experimental) for this outfit first.'));
+      return;
+    }
     oeSet(s.file, who, slot, {...t, kits: [...t.kits, [id, state]], ...(force ? {allowUnwritten: true} : {})});
     const maskTip = oeHeads(s.file).has(id) ? HEAD_TIP : oeMasks(s.file).has(id) ? MASK_TIP : '';   // 1.55.0: the car trunk tip; 1.61.0: HEAD_TIP
     const maskLine = maskTip ? ' ' + T(maskTip) : '';
@@ -22128,7 +22221,7 @@ async function progressExport(fmt) {
     const s = slotOf(S.slot);
     if (!s) return;
     try {
-      const r = await fetch('/api/progress-export?' + new URLSearchParams({file: s.file, format: fmt === 'csv' ? 'csv' : 'json'}), {signal: AbortSignal.timeout(90000)});
+      const r = await xcApiFetch('/api/progress-export?' + new URLSearchParams({file: s.file, format: fmt === 'csv' ? 'csv' : 'json'}), {signal: AbortSignal.timeout(90000)});
       if (!r.ok) throw new Error('export_failed');
       const name = /filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') || '')?.[1] || `save-garage-progress.${fmt === 'csv' ? 'csv' : 'json'}`;
       const link = document.createElement('a');
@@ -25636,6 +25729,11 @@ return list;
 
 function viewFor() {return 'edit'}
 
+function xcApiFetch(path, options) {
+  return fetch(path, {...options, mode:'same-origin', referrerPolicy:'same-origin',
+    headers:{...options.headers, 'X-XC-Editor':'1'}});
+}
+
 function xcAsk(message, notice=false) {
   const box=document.createElement('dialog');
   box.className='xc-ask';
@@ -25748,15 +25846,24 @@ async function init() {
   }
   if(S.state.localOnly){
     $('#local-only').hidden=false;
-    $('#save-target').textContent='将按原格式保存到本地副本。不会修改原始备份或自动传回主机。';
+    if(S.state.pcWorkspace){
+      $('#local-only').textContent='正在编辑 PC 存档副本。保存后回到 XC Save 的「PC 存档」预览写回或另存 ASAV。';
+      $('#save-target').textContent='仅保存到 PC 存档副本。原文件保持不变，写回或导出由 XC Save 处理。';
+    } else {
+      $('#save-target').textContent='将按原格式保存到本地副本。不会修改原始备份或自动传回主机。';
+    }
   }
-  const scope={slot:'单槽解密',game:'单游戏解密',all:'全部解密'}[S.state.decryptScope];
+  const scope=S.state.pcWorkspace?'PC 本地副本':{slot:'单槽解密',game:'单游戏解密',all:'全部解密'}[S.state.decryptScope];
   if(scope){
     $('#scope').textContent=scope+' · 可编辑 '+S.state.slots.length+' 个存档槽';
     $('#scope').hidden=false;
   }
   $('#issues').textContent=S.state.issues.join('\n');
   if(!S.state.slots.length) {
+    if(S.state.pcWorkspace){
+      main.textContent='没有可编辑的 PC 剧情存档。请在 XC Save 的「PC 存档」重新选择槽位或独立 ASAV 文件。';
+      return;
+    }
     const message=S.state.issues.length ? '请按上方提示检查对应文件。缺少 chives.dat 也可能是正常情况，请勿从其他槽位复制文件。' : '请在 XC Save 的游戏库中选择 GTA VI 和对应备份，或从存档库打开已导入的 PS5 备份。';
     main.innerHTML='<section class="title-card"><h1>没有可编辑的剧情存档</h1><p>'+esc(message)+'</p><p>支持 JSAV 和 ASAV 格式的手动槽（SARC）及自动槽（memory.dat）。切换备份前请停止编辑器。</p></section>';
     return;
@@ -25892,7 +25999,12 @@ async function toggleModels(){
       const online=await m3dManifest(base);
       if(!online?.web3d || !Object.keys(online.chars).length) throw Error('format');
       M.gallery=M.manifest;
-      const {thumbs,hairThumbs,npcFaces,carpics,npcItems}=M.gallery;
+      const {thumbs,hairThumbs,npcFaces,carpics}=M.gallery;
+      // Browse all known pieces. Only real models belong in online.items.
+      const npcItems={};
+      for(const who of ['lucia','jason']){
+        npcItems[who]={...M.gallery.npcItems?.[who], ...online.items[who]};
+      }
       M.remote={base};
       M.manifest={...online,thumbs,hairThumbs,npcFaces,carpics,npcItems};
     }
@@ -25905,6 +26017,7 @@ async function toggleModels(){
     button.setAttribute('aria-pressed',String(!!M.manifest.web3d));
   }
   M3X=null;
+  ocatClose();
   if(NW3.root) nw3Close();
   S.mainKey='';
   renderMain();

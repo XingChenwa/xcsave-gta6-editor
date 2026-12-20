@@ -1,4 +1,10 @@
 function viewFor() {return 'edit'}
+// With no-referrer WebKit sends Origin: null on POST. Allow a referrer only
+// on our same-origin API calls. The server still rejects an unrelated Origin.
+function xcApiFetch(path, options) {
+  return fetch(path, {...options, mode:'same-origin', referrerPolicy:'same-origin',
+    headers:{...options.headers, 'X-XC-Editor':'1'}});
+}
 function xcAsk(message, notice=false) {
   const box=document.createElement('dialog');
   box.className='xc-ask';
@@ -99,15 +105,24 @@ async function init() {
   }
   if(S.state.localOnly){
     $('#local-only').hidden=false;
-    $('#save-target').textContent='将按原格式保存到本地副本。不会修改原始备份或自动传回主机。';
+    if(S.state.pcWorkspace){
+      $('#local-only').textContent='正在编辑 PC 存档副本。保存后回到 XC Save 的「PC 存档」预览写回或另存 ASAV。';
+      $('#save-target').textContent='仅保存到 PC 存档副本。原文件保持不变，写回或导出由 XC Save 处理。';
+    } else {
+      $('#save-target').textContent='将按原格式保存到本地副本。不会修改原始备份或自动传回主机。';
+    }
   }
-  const scope={slot:'单槽解密',game:'单游戏解密',all:'全部解密'}[S.state.decryptScope];
+  const scope=S.state.pcWorkspace?'PC 本地副本':{slot:'单槽解密',game:'单游戏解密',all:'全部解密'}[S.state.decryptScope];
   if(scope){
     $('#scope').textContent=scope+' · 可编辑 '+S.state.slots.length+' 个存档槽';
     $('#scope').hidden=false;
   }
   $('#issues').textContent=S.state.issues.join('\n');
   if(!S.state.slots.length) {
+    if(S.state.pcWorkspace){
+      main.textContent='没有可编辑的 PC 剧情存档。请在 XC Save 的「PC 存档」重新选择槽位或独立 ASAV 文件。';
+      return;
+    }
     const message=S.state.issues.length ? '请按上方提示检查对应文件。缺少 chives.dat 也可能是正常情况，请勿从其他槽位复制文件。' : '请在 XC Save 的游戏库中选择 GTA VI 和对应备份，或从存档库打开已导入的 PS5 备份。';
     main.innerHTML='<section class="title-card"><h1>没有可编辑的剧情存档</h1><p>'+esc(message)+'</p><p>支持 JSAV 和 ASAV 格式的手动槽（SARC）及自动槽（memory.dat）。切换备份前请停止编辑器。</p></section>';
     return;
@@ -229,7 +244,12 @@ async function toggleModels(){
       const online=await m3dManifest(base);
       if(!online?.web3d || !Object.keys(online.chars).length) throw Error('format');
       M.gallery=M.manifest;
-      const {thumbs,hairThumbs,npcFaces,carpics,npcItems}=M.gallery;
+      const {thumbs,hairThumbs,npcFaces,carpics}=M.gallery;
+      // Browse all known pieces. Only real models belong in online.items.
+      const npcItems={};
+      for(const who of ['lucia','jason']){
+        npcItems[who]={...M.gallery.npcItems?.[who], ...online.items[who]};
+      }
       M.remote={base};
       M.manifest={...online,thumbs,hairThumbs,npcFaces,carpics,npcItems};
     }
@@ -242,6 +262,7 @@ async function toggleModels(){
     button.setAttribute('aria-pressed',String(!!M.manifest.web3d));
   }
   M3X=null;
+  ocatClose();
   if(NW3.root) nw3Close();
   S.mainKey='';
   renderMain();

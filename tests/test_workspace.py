@@ -12,6 +12,7 @@ sys.path[:0] = [str(base), str(base/'engine')]
 from workspace import Workspace, Conflict
 import fixture
 import garage
+import money
 import charlooks
 import editor
 import savedit
@@ -91,6 +92,33 @@ class WorkspaceTests(unittest.TestCase):
         after=self.files()
         self.assertEqual(self.before.keys(),after.keys())
         self.assertEqual({p for p in self.before if self.before[p]!=after[p]}, {s['_path'] for s in loaded.slots})
+
+    def test_safehouse_cash_does_not_change_uncollected_mail(self):
+        mailbox = 0x809f0363
+        raw = fixture.save((50, 60), property_boxes=[(mailbox, 120), (money.SAFEHOUSE_BOX, None)])
+        self.a['_path'].write_bytes(raw)
+        w = Workspace(self.root, 'smoke')
+        stash = fixture.item(raw, 0, 'stash')
+        self.assertEqual((stash['value'], stash['max']), (0, 20000))
+        self.assertFalse(any(r['kind'] == 'other' for r in w.slots[0]['items']))
+        change = dict(slot=w.slots[0]['file'], money=[fixture.change(raw, 0, 'stash', 500)])
+        w.commit(dict(selectionId=w.version, items=[change]))
+        saved = self.a['_path'].read_bytes()
+        self.assertEqual(fixture.item(saved, 0, 'stash')['value'], 500)
+        inv = money._inventory(savedit.section(saved, money.SEC_INV), 0)
+        mail_rows = money._children(inv, inv['item'].index(mailbox))
+        self.assertEqual([inv['qty'][i] for i in mail_rows], [120])
+
+    @unittest.skipIf(os.name == 'nt', 'Creating Windows symlinks may require privileges')
+    def test_symlink_inside_workspace_refused(self):
+        p = self.a['_path']
+        original = p.with_name('original')
+        p.rename(original)
+        p.symlink_to(original)
+        self.assertRaises(Conflict, self.ws.commit, self.body())
+        reopened = Workspace(self.root, 'smoke')
+        self.assertNotIn('SARC0000', [s['inner'] for s in reopened.slots])
+        self.assertEqual(original.read_bytes(), self.before[p])
 
     def test_block_unsafe_boost(self):
         for model in ['firetruk2','wheelchair']:

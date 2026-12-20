@@ -24,7 +24,7 @@ lines = (src/'engine/app.py').read_text('utf8').splitlines(True)
 def part(a,b):
     return ''.join(lines[a-1:b])
 
-code = part(1,1) + '''# Modified for XC Save, 2026-12-19. Editor functions only.
+code = part(1,1) + '''# Modified for XC Save, 2026-12-20. Editor functions only.
 import json, math, re, threading
 from pathlib import Path
 from urllib.parse import parse_qs
@@ -53,24 +53,24 @@ def mm_base_words(slot):
 
 '''
 code = code.replace('VERSION = "1.63.1"', 'VERSION = "' + pin['version'] + '"')
-code += part(141,142)+part(1807,1814)+part(3938,3995)
-code += part(4117,4122)+part(4170,4195)+part(4208,4433)
-code += part(4447,4512).replace('path, written = written_path(slot)\n    st = path.stat()', 'written = False').replace('path.read_bytes()', 'slot_bytes(slot)').replace(', str(path), st.st_size, st.st_mtime_ns','')
-code += part(4640,4670)+part(6320,6367)+part(6093,6217)
-code += '\n' + part(1112,1112) + '\n'
+code += part(142,143)+part(1828,1835)+part(3959,4016)
+code += part(4138,4143)+part(4191,4216)+part(4229,4454)
+code += part(4468,4533).replace('path, written = written_path(slot)\n    st = path.stat()', 'written = False').replace('path.read_bytes()', 'slot_bytes(slot)').replace(', str(path), st.st_size, st.st_mtime_ns','')
+code += part(4661,4691)+part(6345,6392)+part(6114,6242)
+code += '\n' + part(1132,1132) + '\n'
 code += '''
 class EditorRoutes:
     def editor_get(self, url):
         path = url.path
 '''
-code += part(10608,10742)+part(10759,10812)+part(10816,10900)+part(10913,10940)
+code += part(10687,10821)+part(10838,10891)+part(10895,10979)+part(10992,11019)
 code += '''        return self._send(404, {'error':'not_found'})
 
     def editor_post(self, path, body):
 '''
-code += textwrap.indent(textwrap.dedent(part(11359,11509)), ' '*8)
+code += textwrap.indent(textwrap.dedent(part(11442,11592)), ' '*8)
 code += "        return self._send(404, {'error':'not_found'})\n"
-(engine/'editor.py').write_text(code,encoding='utf8')
+(engine/'editor.py').write_text(code,encoding='utf8',newline='\n')
 def undefined(t):
     return {s.get_name() for s in t.get_symbols() if s.is_global() and s.is_referenced()}.union(*(undefined(x) for x in t.get_children()))
 tree = symtable.symtable(code, 'editor.py', 'exec')
@@ -94,15 +94,20 @@ shutil.copyfile(src/'engine/bodysliders.json',engine/'bodysliders.json')
 print(len(done),sorted(done))
 for f in ('fonts','map','wardrobe','vendor','map3d','studio'):
     shutil.copytree(src/'ui'/f,ui/f,dirs_exist_ok=True)
-# The module has a local 2D gallery and no remote 3D model catalogue.
+# Keep the local gallery and the optional online catalogue independent.
 for rel, old, new in [
     # WebView may deny even reading sessionStorage in a sandboxed frame.
     ('wardrobe/store.js', "(typeof sessionStorage !== 'undefined' ? sessionStorage : null)",
      "(() => { try { return globalThis.sessionStorage; } catch { return null; } })()"),
     ('wardrobe/browse-other.js', 'data-wdx-oc-qclear', 'data-wdx-oc-qx'),
     ('wardrobe/browse-other.js', 'class="wdx-oc-chars"', 'class="wdx-oc-chars" data-wdx-oc-chars'),
-    ('wardrobe/browse-other.js', 'cat[who] = m ? catalogFrom(m, who) : [];',
-     'cat[who] = m ? catalogFrom({items: m.npcItems}, who) : [];'),
+    # Use the same catalogue for browsing and for the full-outfit guard.
+    ('wardrobe/browse-other.js', 'function manifest() { try { return typeof host.models3d === \'function\' ? (host.models3d() || {}).manifest || null : null; } catch { return null; } }',
+     '''function manifest() {
+    const m = host.models3d?.()?.manifest;
+    return m?.npcItems ? {...m, items: m.npcItems} : m;
+  }'''),
+    ('wardrobe/browse-other.js', 'name: gn || nm || id', 'name: nm || gn || id'),
     ('wardrobe/browse-other.js', 'const th = e.hasModel ? thumb(e.id, e.who) : null;',
      '''const m = manifest();
     const hair = m?.hairThumbs?.[e.who]?.has(e.id);
@@ -117,19 +122,22 @@ for rel, old, new in [
     ('wardrobe/data.js', 'const a = await assets();', 'const a = m3d()?.manifest ? null : await assets();')
 ]:
     p = ui/rel
-    p.write_text(p.read_text('utf8').replace(old, new), encoding='utf8')
+    text = p.read_text('utf8')
+    if old not in text:
+        raise SystemExit(f'Review XC Save adaptation in {rel}: {old}')
+    p.write_text(text.replace(old, new), encoding='utf8', newline='\n')
 for f in ('body-preview.js','tokens.css','styles.css','mm-studio.css','mm-studio-mymods.css','icons-LICENSE.txt','i18n.js','i18n/zh-CN.json','tested-status.js','garmentsearch.js','favpieces.js','sharecode2-data.js','sharecode2.js','outfitshare.js','quality3d.js','npcfaces.js','viewer3d.js','garage3d.js','guns3d.js','body3d.js','teleport-gamemap.js','teleport-map.js','teleport-places.js'):
     (ui/f).parent.mkdir(exist_ok=True)
     shutil.copyfile(src/'ui'/f,ui/f)
 html = (src/'ui/index.html').read_text('utf8')
-(ui/'icons.svg').write_text('<svg xmlns="http://www.w3.org/2000/svg">'+html.split('<svg class="sprite"')[1].split('>',1)[1].split('</svg>')[0]+'</svg>',encoding='utf8')
+(ui/'icons.svg').write_text('<svg xmlns="http://www.w3.org/2000/svg">'+html.split('<svg class="sprite"')[1].split('>',1)[1].split('</svg>')[0]+'</svg>',encoding='utf8',newline='\n')
 
 
 lang = ui/'i18n.js'
 strings = lang.read_text('utf8')
 strings = strings.replace("let saved = 'en'", "let saved = 'zh-CN'")
 strings = strings.replace("saved = localStorage.getItem(KEY) || 'en'", "saved = localStorage.getItem(KEY) || 'zh-CN'")
-lang.write_text(strings.replace("document.title = 'Save Garage'", "document.title = 'GTA VI · 剧情存档编辑器'").rstrip()+'\n\n', encoding='utf8')
+lang.write_text(strings.replace("document.title = 'Save Garage'", "document.title = 'GTA VI · 剧情存档编辑器'").rstrip()+'\n\n', encoding='utf8', newline='\n')
 
 # Fill untranslated editor strings without overriding future upstream translations.
 zh = ui/'i18n/zh-CN.json'

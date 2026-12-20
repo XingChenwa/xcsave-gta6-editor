@@ -27,7 +27,7 @@ def col(kind, vals):
     return {'$content': kind, '$data': list(vals)}
 
 
-def inventory(cash, bank=None):
+def inventory(cash, bank=None, property_boxes=()):
     """One protagonist: a wallet's cash row, and a checking account with one money row when bank is given."""
     rows = [(100, 0, M.joaat('sp_player'), M.joaat('slotid_none'), 1)]
     parents = [100]
@@ -37,17 +37,27 @@ def inventory(cash, bank=None):
                  (200, 2, M.MONEY_CAT, slot, bank)]
         parents += [101, 102]
     rows.append((201, 0, M.MONEY_CAT, M.CASH_SLOT, cash))
+    if property_boxes:
+        rows.append((300, 0, M.PROPERTY_STORAGE, M.joaat('slotid_property_storage'), 1))
+        storage = len(parents)
+        parents.append(300)
+        for i, (box, amount) in enumerate(property_boxes):
+            guid = 301 + i * 2
+            rows.append((guid, storage, box, M.BOX_SLOT, 1))
+            if amount is not None:
+                rows.append((guid+1, len(parents), M.MONEY_CAT, M.CASH_SLOT, amount))
+                parents.append(guid)
     return {M.K_MAIN: {M.K_GUID: col('int64_array', [r[0] for r in rows]), M.K_PARENT: col('int_array', [r[1] for r in rows]),
                        M.K_ITEM: col('int_array', [r[2] for r in rows]), M.K_SLOT: col('int_array', [r[3] for r in rows]),
                        M.K_QTY: col('int64_array', [r[4] for r in rows]), M.K_FLAG: [False] * len(rows)},
             M.K_ITEMS: col('int_array', [(k << 4) | 1 for k in range(len(rows))]), M.K_PARENTS: col('int64_array', parents)}
 
 
-def save(cash, banks=(None, None), stats=(), names=None, rows=None):
+def save(cash, banks=(None, None), stats=(), names=None, rows=None, property_boxes=()):
     """cash: (Lucia's, Jason's) wallet; stats: [(base index, owner, value)] in the int64 group, in that order, or with
     rows (a number of rows) [(row, base index, owner, value)], the other rows empty; names: the base-name table, or None
     for a save without one."""
-    invs = [inventory(c, b) for c, b in zip(cash, banks)]
+    invs = [inventory(c, b, property_boxes if i == 0 else ()) for i, (c, b) in enumerate(zip(cash, banks))]
     inv_txt = json.dumps({'$0x7a47cb05': {'$0xd3f59a5e': {'$0x789bdd41': invs}}}, separators=(',', ':')).encode()
     if rows is not None:
         table = [(0, 0, 0)] * rows

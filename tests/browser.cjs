@@ -1,20 +1,25 @@
-const {chromium}=require('../.work/node_modules/playwright-core');
+const {chromium,webkit}=require('../.work/node_modules/playwright-core');
 const path=require('node:path'), cp=require('node:child_process'), fs=require('node:fs');
 const assert = require('node:assert/strict');
-const base=path.resolve(process.argv[2]||'module');
-const tmp=fs.mkdtempSync(path.resolve('.work/run-'));
+const python=process.platform==='win32'?'python':'python3';
+const tmp=fs.mkdtempSync(path.resolve('.work/模块 测试-'));
+const input=path.resolve(process.argv[2]||'module');
+const base=input.endsWith('.zip')?path.join(tmp,'编辑器 module'):input;
+if(base!==input) cp.execFileSync(python,['-B','-m','zipfile','-e',input,base]);
 const root=path.join(tmp,'workspace');
-cp.execFileSync('python',['-B','-c',"import sys,pathlib;sys.path[:0]=[sys.argv[1]+'/engine','tests'];import fixture,wardrobe;fixture.setup(pathlib.Path(sys.argv[2]));wardrobe.add(pathlib.Path(sys.argv[2]))",base,root]);
+cp.execFileSync(python,['-B','-c',"import sys,pathlib;sys.path[:0]=[sys.argv[1]+'/engine','tests'];import fixture,wardrobe;fixture.setup(pathlib.Path(sys.argv[2]));wardrobe.add(pathlib.Path(sys.argv[2]))",base,root]);
 const manifest=path.join(root,'workspace.json');
 fs.writeFileSync(manifest,JSON.stringify({...JSON.parse(fs.readFileSync(manifest)),decryptScope:'game',localOnly:true}));
-cp.execFileSync('python',['-B','-c',"import sys,pathlib;sys.path.insert(0,'tests');from test_containers import container;p=next(pathlib.Path(sys.argv[1]).rglob('memory.dat'));p.write_bytes(container(p.read_bytes(),b'SARC0015'));(p.parent/'chives.dat').unlink()",root],{env:{...process.env,XC_MODULE:base}});
+cp.execFileSync(python,['-B','-c',"import sys,pathlib;sys.path.insert(0,'tests');from test_containers import container;p=next(pathlib.Path(sys.argv[1]).rglob('memory.dat'));p.write_bytes(container(p.read_bytes(),b'SARC0015'));(p.parent/'chives.dat').unlink()",root],{env:{...process.env,XC_MODULE:base}});
 const port=30000+Math.floor(Math.random()*20000),url='http://127.0.0.1:'+port;
 const env={...process.env,XCSAVE_MODULE_DATA_DIR:path.join(tmp,'data'),XCSAVE_WORKSPACE_PATH:root,XCSAVE_WORKSPACE_ID:'smoke',XCSAVE_PORT:String(port)};
 const mod=JSON.parse(fs.readFileSync(path.join(base,'module.json')));
-const child=cp.spawn(path.join(base,mod.entry.command),mod.entry.args,{cwd:base,env,windowsHide:true,stdio:'inherit'});
+const command=mod.entry.command.includes('/')?path.join(base,mod.entry.command):python;
+const child=cp.spawn(command,mod.entry.args,{cwd:path.resolve(base,mod.entry.workingDir||'.'),env,windowsHide:true,stdio:'inherit'});
 let browser;
 (async()=>{
-  browser=await chromium.launch({channel:'msedge',headless:true});
+  browser=process.platform==='darwin'||process.env.XC_BROWSER==='webkit'?
+    await webkit.launch({headless:true}):await chromium.launch({channel:'msedge',headless:true});
   const outer=await browser.newPage({viewport:{width:1250,height:820}});
   outer.setDefaultTimeout(15000);
   if(!process.env.TEST_GALLERY) await outer.route('**/gallery/**/*.webp',r=>r.abort());
@@ -24,6 +29,7 @@ let browser;
     return r.continue();
   });
   await outer.route('https://savegarage.dev/assets3d/**',r=>{
+    if (!r.request().url().endsWith('/manifest.json')) return r.abort();
     remote++;
     if(remote===1) return r.abort();
     return r.fulfill({json:{format:'save-garage-web3d/1',characters:{
@@ -31,6 +37,10 @@ let browser;
     }},headers:{'access-control-allow-origin':'*'}});
   });
   const errors=[];
+  outer.on('request',r=>{
+    const marker=r.headers()['x-xc-editor'];
+    if (r.url().startsWith(url+'/api/') ? marker!=='1' : marker!==undefined) errors.push(r.url());
+  });
   outer.on('pageerror',e=>{errors.push(e);console.log(e.stack.slice(0,520))});
   outer.on('console',m=>{if(m.type()==='error'&&!m.text().startsWith('Failed to load resource')) console.log(m.text().slice(0,180))});
   outer.on('response',async r=>{if(r.status()>=400) {console.log(r.status(),r.url().slice(22,105)); if(r.url().includes('/api/')) errors.push(r.url())}});
@@ -131,6 +141,7 @@ let browser;
         await outer.screenshot({path:'.work/clothing.png'});
       }
       if(id==='wd-tab-clothing'){
+        assert.match(await page.locator('.sb-bird').first().textContent(), /Bird in the Hand/);
         await page.locator('[data-act="wd-cat"][data-cat="cosmetics"]').first().click();
         const pick=page.locator('#panel input[data-wd-item]:enabled:not(:checked)').first();
         await pick.waitFor({state:'attached',timeout:6000});
@@ -148,10 +159,29 @@ let browser;
         assert.equal(await page.locator('#pending').isVisible(),false);
       }
       if(id==='wd-tab-editor'){
+        const slot=page.locator('[data-act="oe-pick"]:not([data-slot="current"])').first();
+        await slot.click();
+        await page.locator('[data-act="w3e-src"][data-k="other"]').click();
+        const classic=page.locator('[data-oe-npc-host]');
+        const tiles=classic.locator('[data-wdx-oc-try]');
+        await tiles.first().waitFor({state:'attached'});
+        assert.ok(await tiles.count()<100, 'NPC catalogue must render only the visible rows and buffer');
+        const scroll=classic.locator('[data-wdx-oc-scroll]');
+        await scroll.evaluate(el=>{el.scrollTop=el.scrollHeight});
+        await page.waitForFunction(()=>{
+          const el=document.querySelector('[data-oe-npc-host] [data-wdx-oc-scroll]');
+          const row=el?.querySelector('.wdx-oc-row:last-child');
+          return row && el.scrollTop>0 && row.getBoundingClientRect().top<el.getBoundingClientRect().bottom
+            && row.getBoundingClientRect().bottom>el.getBoundingClientRect().top;
+        });
+        await classic.locator('[data-wdx-oc-q]').fill('021504f5');
+        await page.waitForFunction(()=>document.querySelector('[data-oe-npc-host] [data-wdx-id="021504f5"] .wdx-oc-name')?.textContent==='Pants Jeans');
+        await page.locator('[data-act="w3e-src"][data-k="wardrobe"]').click();
         await page.locator('[data-wdx-preview]').evaluate(e=>e.click());
         await page.locator('[data-wdx-src="other"]').click({timeout:8000});
         const tile=page.locator('[data-wdx-oc-try]');
         await tile.first().waitFor({state:'attached',timeout:6000});
+        assert.ok(await tile.count()<100, 'New wardrobe must also keep the list windowed');
         await page.locator('[data-wdx-oc-char="jason"]').click();
         const search=page.locator('[data-wdx-oc-q]');
         await search.fill('000e4270');
@@ -168,10 +198,18 @@ let browser;
   await page.locator('#models[aria-pressed="true"]').waitFor();
   await page.locator('[data-act="bs-3d"]').waitFor();
   assert.equal(remote,2);
+  assert.equal(await page.locator('[data-wd-exp]').isChecked(),false);
+  await page.click('[data-act="bs-3d"]');
+  // Simulate the collapsed list. Updating the preview must still finish.
+  await page.locator('.bs-grid').evaluate(grid=>grid.querySelector('.cl-sl-list')?.remove());
+  const arms=page.locator('.b3d-filters [data-b3d-region="Arms"]');
+  await arms.click();
+  assert.equal(await arms.getAttribute('aria-pressed'),'true');
+  await page.click('[data-act="bs-3d"]');
   await page.click('#models');
   await page.locator('[data-act="bs-3d"]').waitFor({state:'detached'});
   assert.equal(await page.locator('#models').getAttribute('aria-pressed'),'false');
-  assert.equal(errors.length,0);
+  assert.deepEqual(errors,[]);
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{child.kill();await browser?.close()});
 
 

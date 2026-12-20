@@ -1,5 +1,5 @@
 # Save Garage - Copyright (C) 2026 CoreyLyu76 (gta6-save-editor) and NotHGM - GNU GPL v3; NotHGM's parts also carry
-# Modified for XC Save, 2026-12-19. Editor functions only.
+# Modified for XC Save, 2026-12-20. Editor functions only.
 import json, math, re, threading
 from pathlib import Path
 from urllib.parse import parse_qs
@@ -8,7 +8,7 @@ DATA = None
 def scrub(msg):
     return msg
 
-VERSION = "1.65.0"
+VERSION = "1.66.0"
 UI = Path(__file__).resolve().parents[1] / 'ui'
 STATE = {'session': True, 'slots': []}
 CACHE = {}
@@ -611,6 +611,10 @@ def patch_edits(body):
         if not isinstance(body['garage'], dict):
             raise ValueError('garage must be an object')
         edits['garage'] = body['garage']
+    if body.get('restoreSafehouse'):            # restore Jason's Key Lento house after Chapter 1 (safehouse.py, #499, experimental)
+        if not isinstance(body['restoreSafehouse'], dict):
+            raise ValueError('restoreSafehouse must be an object')
+        edits['restoreSafehouse'] = body['restoreSafehouse']
     if body.get('raw'):
         if not isinstance(body['raw'], list):
             raise ValueError('raw must be a list')

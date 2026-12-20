@@ -30,8 +30,8 @@ for name, path in {
     print(name, json.loads(data)['format'])
     target.write_bytes(data)
 
-# The embedded editor has no online model manifest. Build only the display index
-# for Other Clothing Items. Keep the upstream wear-state checks at write time.
+# Keep the NPC clothes catalogue usable with online 3D disabled. The full-outfit
+# guard also needs the slot type when there is no live model manifest.
 source = json.loads((root/'.work/upstream/engine/npcclothes.json').read_bytes())
 items = {'lucia': {}, 'jason': {}}
 parts = {'tops':'top', 'bottoms':'bottom', 'acc':'accessory'}

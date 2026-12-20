@@ -1,4 +1,11 @@
-# GTA VI · 剧情存档编辑器 1.0.9
+# GTA VI · 剧情存档编辑器 1.0.10
+
+## 1.0.10 更新内容
+
+- 同步 [Save Garage 1.66.0](https://github.com/NotHGM/save-garage/releases/tag/v1.66.0) 编辑器。安全屋现金与未领取的信箱款项分开处理。修复滑块列表收起时可能中断 3D 预览的问题。
+- 经典搭配编辑器和新版衣柜都可按名称和代码查找 NPC 服装。未开启在线 3D 时仍能使用本地目录。增加整套服装可能重置角色外观的保护和第五章衣柜任务提示。
+- 增加 Apple 芯片和 Intel Mac 的安装包。两个包均需本机 Python 3.9 或更高版本。已在 Windows 上用合成存档验证，仍需 Mac 真机测试。
+- 识别 XC Save 的 PC 兼容工作区，显示对应的保存与导出说明。
 
 ## 1.0.9 更新内容
 
@@ -25,17 +32,17 @@
 - **衣柜**　在搭配编辑器中打开新版衣柜预览，进入「其他服装物品」，可以按角色、部位、名称或物品代码查找 NPC 服饰。支持的图片沿用在线图片开关。修复内嵌窗口禁用会话存储时衣柜加载失败和搜索无法清空的问题。
 - **NPC 外观**　新增 Vicki 第二章 Delights 造型。实验性选项支持粘贴 Kerosene 角色记录或外观 JSON。导入列表只在当前模块会话内有效，应用并确认保存后才会写入剧情存档。
 - **收集进度**　为三本可识别的书补充书名。补齐车库风险提示和修复说明的中文翻译。
-- **XC Save**　按照[新接入文档](https://save.xiaohaweb.com/docs/index.html)将商店封面改为 PNG，并在打包时检查图片格式与大小。继续使用内置浏览器，保留原有编辑布局和图片功能。暂不加载在线 3D 模型，身体滑块支持数值编辑和重置。
+- **XC Save**　按照[新接入文档](https://xcsave.fun/docs/index.html)将商店封面改为 PNG，并在打包时检查图片格式与大小。继续使用内置浏览器，保留原有编辑布局和图片功能。暂不加载在线 3D 模型，身体滑块支持数值编辑和重置。
 
 请先备份。房产修复、自定义造型和强制穿戴均可能影响游戏加载或剧情进度，尚未完成 PS5 真机验证。
 
 ## 历史更新
 
-1.0.7 保留 1.0.5 的修改功能，合入 1.0.6-beta.1 的存档修复。按[每个剧情文件的实际格式](https://save.xiaohaweb.com/docs/index.html#ps5-formats)读取和保存，支持同一工作区混合使用 JSAV 和 ASAV。多槽首次加载时请等待校验完成。ASAV 使用本槽模板重新封装，自动槽保持 2 MiB，带零填充的手动槽保留原容量。缺少 chives.dat 也可以打开，无需重复解密。
+1.0.7 保留 1.0.5 的修改功能，合入 1.0.6-beta.1 的存档修复。按[每个剧情文件的实际格式](https://xcsave.fun/docs/index.html#ps5-formats)读取和保存，支持同一工作区混合使用 JSAV 和 ASAV。多槽首次加载时请等待校验完成。ASAV 使用本槽模板重新封装，自动槽保持 2 MiB，带零填充的手动槽保留原容量。缺少 chives.dat 也可以打开，无需重复解密。
 
 1.0.5 合入 Save Garage 1.64.0 的编辑器更新。新增身体滑块重置、衣柜美发沙龙风险确认和部分车辆的改装保护。保留 XC Save 三种解密范围、同槽校验、离线图片设置和多槽保存。
 
-1.0.4 适配 [PS5 单槽、单游戏和全部解密](https://save.xiaohaweb.com/docs/index.html#ps5-scope)。不依赖原槽位顺序，也不按镜像数量猜测范围。全部解密时仅识别受支持的 GTA VI 游戏编号。每个镜像须有自己的 sce_sys/param.sfo。缺失、无效或游戏编号不一致时会跳过该镜像，请通过 XC Save 重新导入该备份，切勿从其他槽位补文件。保存前会再次核对清单、同槽元数据和存档。
+1.0.4 适配 [PS5 单槽、单游戏和全部解密](https://xcsave.fun/docs/index.html#ps5-scope)。不依赖原槽位顺序，也不按镜像数量猜测范围。全部解密时仅识别受支持的 GTA VI 游戏编号。每个镜像须有自己的 sce_sys/param.sfo。缺失、无效或游戏编号不一致时会跳过该镜像，请通过 XC Save 重新导入该备份，切勿从其他槽位补文件。保存前会再次核对清单、同槽元数据和存档。
 
 可在「模块管理 → 独立设置与开发调试」保存 `{"onlineImages":false}` 并重启模块以同时关闭在线图片和 3D，内置和缓存图片仍可使用。填入 `{}` 恢复默认设置。
 
@@ -47,17 +54,19 @@
 
 Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)
 
-本模块是 Save Garage 的非官方修改版，未经 NotHGM 制作、审核或支持。2026-12-19 基于 [1.65.0 源码](https://github.com/NotHGM/save-garage/tree/83b428faf44a79a1f352b08a6b35508c09d4b8a4) 提取第五步 Edit，改为 [XC Save](https://save.xiaohaweb.com/docs/index.html) API 2 内嵌模块。修改版的 Python 与 JS 源码随包提供。许可及署名见 LICENSE、NOTICE 和 CREDITS.md，适用 GPL v3 及 NOTICE 附加条款。Python 3.12.10 Windows x64 嵌入版随包提供，许可见 runtime/LICENSE.txt。
+本模块是 Save Garage 的非官方修改版，未经 NotHGM 制作、审核或支持。2026-12-20 基于 [1.66.0 源码](https://github.com/NotHGM/save-garage/tree/60c7546279557b72b93d5385a8674f98139f04a2) 提取第五步 Edit，改为 [XC Save](https://xcsave.fun/docs/index.html) API 2 内嵌模块。修改版的 Python 与 JS 源码随包提供。许可及署名见 LICENSE、NOTICE 和 CREDITS.md，适用 GPL v3 及 NOTICE 附加条款。只有 Windows x64 包附带 Python 3.12.10 嵌入版，许可见 runtime/LICENSE.txt。
 
 ASAV 编解码和剧情结构校验来自 xcsaveps5/builtin_editor，感谢 Alfizari 提供 ASAV 格式相关参数。
 
 ## 安装
 
-1. 使用 Windows x64 版 XC Save，推荐 0.1.20 或更高版本。最低版本 0.1.0，选择解密范围需要 0.1.5 或更高版本。更新前先保存并停止编辑器。
+1. Windows x64 选 `windows-amd64.zip`，Apple 芯片 Mac 选 `darwin-arm64.zip`，Intel Mac 选 `darwin-amd64.zip`。Mac 请在终端用 `python3 --version` 确认已有 Python 3.9 或更高版本，缺少时可安装 [Python 3](https://www.python.org/downloads/macos/) 后重启 XC Save。无需额外安装第三方库。更新前先保存并停止编辑器。
 2. 将安装包 ZIP 拖入「模块管理」，核对版本、权限及摘要后安装。旧客户端可通过「开发者接入 → 打开模块目录」手动解压，确认文件层级为 gta6-story-editor/module.json。
 3. 从游戏库选择 GTA VI 的对应地区版本和备份，或在存档库打开已导入的 PS5 备份，选择「GTA VI · 剧情存档编辑器」。只有加密镜像时，请先在 XC Save 完成导入。
 4. 在顶部选择槽位。可以跨槽编辑，用底部修改清单复核，或撤销当前槽的未保存修改。点击「保存全部到工作区」并确认。保存后重新载入文件，关闭或停止前请确认保存成功。切换工作区前请先停止模块。
-5. 需要传回时，回到 XC Save 检查差异并确认。仅本地工作区需在 XC Save 选择原 PS5 备份，使用「导入替换」，预览差异后再确认。请保留宿主原始备份，先在手动槽测试少量修改。自动存档可能在游戏下次保存时被覆盖。
+5. PS5 存档需要传回时，回到 XC Save 检查差异并确认。仅本地的 PS5 工作区需选择原 PS5 备份，使用「导入替换」，预览差异后再确认。请保留宿主原始备份，先在手动槽测试少量修改。自动存档可能在游戏下次保存时被覆盖。
+
+XC Save 1.0.20 起支持本模块的 PC 兼容模式。从「PC 存档」打开槽位或独立 ASAV 后，编辑器只保存本地副本。回到客户端选择「预览写回」或「另存 ASAV」。原文件的容器版本由客户端保留。
 
 从 0.1.20 起，编辑器使用独立的内置浏览器视窗。收起可保留页面，停止会结束会话。若启动超时，请在「设置 → 客户端日志」筛选「模块」，搜索 gta6-story-editor。传回和可选的再次解密校验由 XC Save 处理。
 

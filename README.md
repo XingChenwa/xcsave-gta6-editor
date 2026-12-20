@@ -1,8 +1,8 @@
 # XC Save GTA VI Editor
 
-**在 XC Save 里编辑 GTA VI 的 PS5 剧情存档。** 打开已解密的工作区，切换手动存档或自动存档，修改后在清单里一次核对多个槽位的变更。
+**在 Windows 或 macOS 的 XC Save 里编辑 GTA VI 剧情存档。** 打开工作区，切换手动存档或自动存档，修改后在清单里一次核对多个槽位的变更。
 
-[下载 Windows x64 安装包](https://github.com/XingChenwa/xcsave-gta6-editor/releases/latest) · [安装步骤](#安装与使用) · [功能与限制](module/README.md) · [开发与上游同步](docs/development.md)
+[已发布的安装包](https://github.com/XingChenwa/xcsave-gta6-editor/releases/latest) · [安装步骤](#安装与使用) · [功能与限制](module/README.md) · [开发与上游同步](docs/development.md)
 
 ![编辑器首页，包含存档槽切换、角色头像和分类入口](docs/home.png)
 
@@ -29,16 +29,26 @@
 
 ## 安装与使用
 
-需要 Windows x64，推荐 XC Save **0.1.20 或更高版本**。0.1.5 起可选择解密范围。模块仍接受 0.1.0 起的完整工作区。支持的 PS5 游戏编号为 `PPSA01547`、`PPSA38500` 和 `PPSA29660`。
+按运行 XC Save 的电脑选择 ZIP。Mac 可在「关于本机」查看芯片类型。两个 Mac 包都使用本机 Python 3.9 或更高版本，只需标准库。可在终端运行 `python3 --version` 检查，缺少时可安装 [Python 3](https://www.python.org/downloads/macos/) 后重启 XC Save。
 
-1. 在 [Releases](https://github.com/XingChenwa/xcsave-gta6-editor/releases/latest) 的 **Assets** 下下载文件名以 `windows-amd64.zip` 结尾的安装包。包内自带 Python 运行时。GitHub 自动生成的 Source code 压缩包仅供开发。
+| 电脑 | 安装包文件名后缀 | 运行环境 |
+| --- | --- | --- |
+| Apple 芯片 Mac | `darwin-arm64.zip` | 本机 `python3` |
+| Intel Mac | `darwin-amd64.zip` | 本机 `python3` |
+| Windows x64 | `windows-amd64.zip` | 包内自带 Python |
+
+推荐使用新版 XC Save。0.1.20 起支持独立内置浏览器，0.1.5 起可选择解密范围。模块仍接受 0.1.0 起的完整工作区。支持的 PS5 游戏编号为 `PPSA01547`、`PPSA38500` 和 `PPSA29660`。
+
+1. 在 [Releases](https://github.com/XingChenwa/xcsave-gta6-editor/releases/latest) 的 **Assets** 下选择与电脑匹配的模块包，或使用本地构建的 `dist/` 中的 ZIP。GitHub 自动生成的 Source code 压缩包仅供开发。
 2. 升级前先保存并停止编辑器。将 ZIP 拖入 **模块管理**，核对版本、权限和文件摘要后安装。如果客户端没有本地安装入口，可通过 **开发者接入 → 打开模块目录** 手动解压到 `gta6-story-editor` 文件夹，确认清单路径为 `gta6-story-editor/module.json`。
 3. 从游戏库选择对应地区的 GTA VI 和备份，或在存档库打开已导入的 PS5 备份，选择 **GTA VI · 剧情存档编辑器**。
-4. 选择存档槽，修改后核对底部清单，点击 **保存全部修改**。回到 XC Save 检查文件差异，再决定是否传回。
+4. 选择存档槽，修改后核对底部清单，点击 **保存全部到工作区**。回到 XC Save 检查文件差异，再决定是否传回。
+
+XC Save 1.0.20 起也可通过「PC 存档」打开本地槽位或独立 ASAV 的兼容副本。模块只保存该副本，请回到客户端预览写回或另存 ASAV。客户端负责处理原文件的容器版本。下面的 PS5 传回步骤仅适用于 PS5 备份。
 
 > **先保留原始备份。** 建议先用手动槽副本测试一项小改动。已用合成存档验证读写和桌面端接入，尚未完成 PS5 真机传回与游戏加载验证。实验性功能和底层数据修改可能损坏存档。
 
-从 XC Save 0.1.20 起，本模块在[内置浏览器视窗](https://save.xiaohaweb.com/docs/web.html)打开。收起后可继续当前会话，停止模块前请先保存。启动超时时，可在「设置 → 客户端日志」筛选「模块」，搜索 `gta6-story-editor`。
+从 XC Save 0.1.20 起，本模块在[内置浏览器视窗](https://xcsave.fun/docs/web.html)打开。收起后可继续当前会话，停止模块前请先保存。启动超时时，可在「设置 → 客户端日志」筛选「模块」，搜索 `gta6-story-editor`。
 
 ## PS5 解密范围
 
@@ -52,7 +62,7 @@
 
 ### 同一个槽位为什么有两种格式
 
-[XC Save 文档中的样本](https://save.xiaohaweb.com/docs/index.html#ps5-formats)显示，同一份自动存档经 GarlicSaves 处理后是 JSAV，经 MoonStudio 处理后仍是 ASAV。两者都叫 `memory.dat`。解密范围只决定包含哪些镜像。编辑器会检查每个文件的实际格式，缺少 `chives.dat` 也可以打开，无需自行补文件或重复解密。
+[XC Save 文档中的样本](https://xcsave.fun/docs/index.html#ps5-formats)显示，同一份自动存档经 GarlicSaves 处理后是 JSAV，经 MoonStudio 处理后仍是 ASAV。两者都叫 `memory.dat`。解密范围只决定包含哪些镜像。编辑器会检查每个文件的实际格式，缺少 `chives.dat` 也可以打开，无需自行补文件或重复解密。
 
 如果页面提示「仅本地」，保存只会更新本地工作区。需要传回时，请在 XC Save 选中原来的 PS5 备份，使用「导入替换」，预览差异后再确认。
 
@@ -63,6 +73,16 @@
 如需同时关闭在线图片和 3D，在 **模块管理 → 独立设置与开发调试** 保存 `{"onlineImages":false}` 并重启模块。内置图片和已缓存的图片仍可使用。恢复默认设置可填 `{}`。
 
 ## 更新
+
+### 1.0.10
+
+同步 [Save Garage 1.66.0](https://github.com/NotHGM/save-garage/releases/tag/v1.66.0) 第五步「修改」，新增两个 macOS 安装包。
+
+- 经典搭配编辑器和新版衣柜都可查找 NPC 服装。未开启在线 3D 时仍能搜索本地目录。补充整套服装可能重置角色外观的保护和第五章衣柜风险提示。
+- 编辑安全屋现金时保留信箱和其他房产中的款项。修复身体滑块列表收起时 3D 预览可能中断的问题。
+- 识别 XC Save 创建的 PC 兼容副本，分别显示 PC 和 PS5 的保存说明。
+
+已在 Windows 使用合成存档测试。两个 Mac 包仍需在对应的 Mac 上验证安装和运行。未测试真实 PS5 传回和游戏加载。
 
 ### 1.0.9
 
@@ -89,7 +109,7 @@
 - **衣柜**　在搭配编辑器中打开新版衣柜预览，进入「其他服装物品」，可以按角色、部位、名称或物品代码查找 NPC 服饰。支持的图片沿用在线图片开关。修复内嵌窗口禁用会话存储时衣柜加载失败和搜索无法清空的问题。
 - **NPC 外观**　新增 Vicki 第二章 Delights 造型。实验性选项支持粘贴 Kerosene 角色记录或外观 JSON。导入列表只在当前模块会话内有效，应用并确认保存后才会写入剧情存档。
 - **收集进度**　为三本可识别的书补充书名。补齐车库风险提示和修复说明的中文翻译。
-- **XC Save**　按照[新接入文档](https://save.xiaohaweb.com/docs/index.html)将商店封面改为 PNG，并在打包时检查图片格式与大小。继续使用内置浏览器，保留原有编辑布局和图片功能。暂不加载在线 3D 模型，身体滑块支持数值编辑和重置。
+- **XC Save**　按照[新接入文档](https://xcsave.fun/docs/index.html)将商店封面改为 PNG，并在打包时检查图片格式与大小。继续使用内置浏览器，保留原有编辑布局和图片功能。暂不加载在线 3D 模型，身体滑块支持数值编辑和重置。
 
 请先备份。房产修复、自定义造型和强制穿戴均可能影响游戏加载或剧情进度，尚未完成 PS5 真机验证。
 
@@ -107,9 +127,9 @@
 - 在衣柜中首次添加发型、妆容或纹身时，按角色和类别提示游戏内美发沙龙可能失效的风险。取消后不添加该项。
 - 车库会拦截已知会导致游戏崩溃的消防车和轮椅加速改装，仍允许移除已有的改装。
 
-**1.0.4** 适配 [PS5 三种解密范围](https://save.xiaohaweb.com/docs/index.html#ps5-scope)。打开和写入前核对同槽元数据，编辑期间文件变化会阻止覆盖。新增模块权限说明和在线图片开关。
+**1.0.4** 适配 [PS5 三种解密范围](https://xcsave.fun/docs/index.html#ps5-scope)。打开和写入前核对同槽元数据，编辑期间文件变化会阻止覆盖。新增模块权限说明和在线图片开关。
 
-**1.0.3** 适配 [XC Save 新版模块规范](https://save.xiaohaweb.com/docs/index.html)，补齐商店横幅、图标和游戏名称。模块按所选备份的清单读取存档，未选择备份时会提示选择。切换备份或升级前，请先保存并停止当前编辑器。
+**1.0.3** 适配 [XC Save 新版模块规范](https://xcsave.fun/docs/index.html)，补齐商店横幅、图标和游戏名称。模块按所选备份的清单读取存档，未选择备份时会提示选择。切换备份或升级前，请先保存并停止当前编辑器。
 
 默认分支 `xc-save` 用于 XC Save 适配，`main` 保留上游代码。GitHub Actions 每 6 小时检查一次上游。发现新提交后尝试提取编辑器、构建并测试候选包。正式版本请以 [Releases](https://github.com/XingChenwa/xcsave-gta6-editor/releases) 为准。
 

@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import stat
 import struct
 import tempfile
 
@@ -25,16 +26,28 @@ class Conflict(ValueError):
 
 
 def safe(root, path):
-    return path.resolve().is_relative_to(root) and not any(
-        p.is_symlink() or p.is_junction() for p in (path, *path.parents) if p.is_relative_to(root))
+    # Path.is_junction() only exists from Python 3.12. Check Windows reparse
+    # points directly and keep symlink checks on every component on macOS.
+    if not path.is_relative_to(root) or not path.resolve().is_relative_to(root):
+        return False
+    for p in (path, *path.parents):
+        try:
+            st = p.lstat()
+        except FileNotFoundError:
+            return False
+        if stat.S_ISLNK(st.st_mode) or (os.name == 'nt' and st.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+            return False
+        if p == root:
+            return True
+    return False
 
 
 def sfo_bytes(root, folder):
     path = folder / 'sce_sys' / 'param.sfo'
-    if not safe(root, path):
-        raise ValueError('路径异常')
     if not path.is_file():
         raise ValueError('缺少文件，请重新导入该镜像')
+    if not safe(root, path):
+        raise ValueError('路径异常')
     with path.open('rb') as f:
         data = f.read((1 << 20) + 1)
     if not data:
@@ -180,6 +193,7 @@ class Workspace:
         self.wid = wid
         self.scope = None
         self.local_only = False
+        self.pc_workspace = False
         self.issues = []
         self.slots = editor.STATE['slots'] = []
         editor.CACHE.clear()
@@ -209,6 +223,8 @@ class Workspace:
         # XC Save 0.1.5 omits this field. The number of images never implies a scope.
         scope = manifest.get('decryptScope')
         self.local_only = manifest.get('localOnly') is True
+        # XC Save 1.0.20+ can supply a PC copy in this editor's PS5 layout.
+        self.pc_workspace = self.local_only and manifest.get('host') == 'pc'
         self.scope = scope if scope in ('slot', 'game', 'all') else None
         seen = set()
         other_game = matched = False
@@ -285,6 +301,7 @@ class Workspace:
 
     def public(self):
         return dict(selectionId=self.version, decryptScope=self.scope, localOnly=self.local_only,
+                    pcWorkspace=self.pc_workspace,
                     issues=self.issues, hasSession=bool(self.slots),
                     slots=[{k:v for k,v in s.items() if not k.startswith('_')} for s in self.slots],
                     localEdit=True, teleport=True, version=editor.VERSION, itemMax=5492, itemHeadroom=300)

@@ -1,4 +1,6 @@
 {
+  "Pick one of your outfits above, then add an NPC piece to it.": "请先在上方选择一套搭配，再添加 NPC 服装。",
+  "This save can’t have Jason’s Key Lento house restored: it has no property storage, or no estate entry for the house, so it isn’t a story save Save Garage can restore it in.": "这份存档缺少房产数据或对应房屋记录，无法恢复杰森在 Key Lento 的安全屋。",
   "Also try to load it on when the save opens (experimental)": "加载存档时尝试直接穿上（实验性）",
   "This only works for a piece the character already owns; clothes only NPCs wear are left for you to put on in the game. A console may still not show it, so keep a backup.": "仅适用于角色已经拥有的单品。NPC 专属服饰仍需要在游戏内穿上。主机上可能无法显示，请保留备份。",
   "This piece belongs to a character’s look (a face, hair or body piece an NPC wears), not clothes, so it can’t be worn even with NPC-only clothes turned on. Any clothes in the same outfit were still put on.": "这件物品属于 NPC 的面部、发型或身体外观，即使开启 NPC 专属服饰也无法穿戴。同一套装中的其他服饰仍会穿上。",

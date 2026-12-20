@@ -66,7 +66,7 @@ jobs:
           python -B tools/sync.py
           git add -A -- module tools LICENSE CREDITS.md NOTICE
           git diff --cached --binary > .work/candidate.patch
-      - name: Test workspace and package for Windows x64
+      - name: Build all ZIPs and test the Windows package
         shell: bash
         run: |
           python -B tests/test_sync.py
@@ -74,7 +74,8 @@ jobs:
           python -B tests/test_containers.py
           python -B tests/test_gallery.py
           python -B tools/package.py
-          node tests/browser.cjs
+          python -B tests/package_smoke.py dist/*-windows-amd64.zip
+          node tests/browser.cjs dist/*-windows-amd64.zip
       - uses: actions/upload-artifact@v6
         with:
           name: editor-candidate-${{ needs.check.outputs.revision }}
@@ -85,3 +86,44 @@ jobs:
           include-hidden-files: true
           retention-days: 14
           if-no-files-found: error
+  mac:
+    needs: [check, candidate]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-26
+            arch: arm64
+          - runner: macos-26-intel
+            arch: amd64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v8
+        with:
+          name: editor-candidate-${{ needs.check.outputs.revision }}
+      - name: Verify packaged module on macOS and WebKit
+        shell: bash
+        env:
+          TARGET: darwin-${{ matrix.arch }}
+        run: |
+          mkdir -p .work
+          cp tools/package*.json .work/
+          npm ci --ignore-scripts --prefix .work
+          node .work/node_modules/playwright-core/cli.js install webkit
+          package=(dist/*-"$TARGET".zip)
+          test "${#package[@]}" -eq 1
+          python3 -B tests/package_smoke.py "${package[0]}"
+          python3 -m zipfile -e "${package[0]}" .work/installed
+          export XC_MODULE="$PWD/.work/installed"
+          python3 -B -m unittest discover -s tests
+          node tests/browser.cjs "$XC_MODULE"
