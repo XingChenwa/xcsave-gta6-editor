@@ -16,8 +16,8 @@ sys.path.insert(0, str(ROOT / 'module/engine'))
 import fixture
 
 
-def request(port, path, payload=None):
-    conn = HTTPConnection('127.0.0.1', port, timeout=10)
+def request(port, path, payload=None, *, timeout=10):
+    conn = HTTPConnection('127.0.0.1', port, timeout=timeout)
     try:
         headers = {'X-XC-Editor': '1'} if path.startswith('/api/') else {}
         if payload is not None:
@@ -57,9 +57,11 @@ def run(module, root, expected, new_value=None):
         deadline = time.monotonic() + 30
         while True:
             try:
-                assert b'<!doctype html>' in request(port, '/')
+                # On macOS a connection made before listen() can time out
+                # instead of being refused. Only retry the startup GET.
+                assert b'<!doctype html>' in request(port, '/', timeout=1)
                 break
-            except ConnectionRefusedError:
+            except (ConnectionRefusedError, socket.timeout):
                 if proc.poll() is not None or time.monotonic() > deadline:
                     raise
                 time.sleep(.1)

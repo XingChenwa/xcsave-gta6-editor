@@ -44,7 +44,19 @@ let browser;
   outer.on('pageerror',e=>{errors.push(e);console.log(e.stack.slice(0,520))});
   outer.on('console',m=>{if(m.type()==='error'&&!m.text().startsWith('Failed to load resource')) console.log(m.text().slice(0,180))});
   outer.on('response',async r=>{if(r.status()>=400) {console.log(r.status(),r.url().slice(22,105)); if(r.url().includes('/api/')) errors.push(r.url())}});
-  for(let i=0;i<30;i++){try{if((await fetch(url)).ok)break}catch{}await new Promise(r=>setTimeout(r,150))}
+  const deadline=Date.now()+30000;
+  for(;;){
+    try{
+      const res=await fetch(url,{signal:AbortSignal.timeout(1000)});
+      await res.body?.cancel();
+      assert.ok(res.ok,`Startup returned HTTP ${res.status}`);
+      break;
+    }catch(e){
+      const starting=e.name==='TimeoutError'||e.cause?.code==='ECONNREFUSED';
+      if(!starting||child.exitCode!==null||Date.now()>=deadline) throw e;
+      await new Promise(r=>setTimeout(r,150));
+    }
+  }
   await outer.setContent('<style>*{margin:0;border:0}</style><iframe width="1250" height="820" sandbox="allow-scripts allow-same-origin allow-forms allow-downloads" src="'+url+'"></iframe>');
   const page=outer.frames()[1];
   const confirmSave=async()=>{
