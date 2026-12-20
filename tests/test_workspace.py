@@ -19,6 +19,16 @@ import savedit
 import world
 
 
+class ServerTests(unittest.TestCase):
+    def test_loopback_startup_without_reverse_dns(self):
+        from server import Handler, LoopbackServer
+        with patch('socket.getfqdn', side_effect=AssertionError('unexpected DNS lookup')):
+            with LoopbackServer(('127.0.0.1', 0), Handler) as service:
+                self.assertEqual(service.server_name, '127.0.0.1')
+                self.assertGreater(service.server_port, 0)
+                self.assertEqual(service.server_port, service.socket.getsockname()[1])
+
+
 class WorkspaceTests(unittest.TestCase):
     def setUp(self):
         tmp = TemporaryDirectory()

@@ -4,6 +4,7 @@ import json
 import mimetypes
 import os
 from pathlib import Path
+from socketserver import TCPServer
 import sys
 import threading
 from urllib.parse import urlsplit, unquote
@@ -16,6 +17,14 @@ sys.path[:0] = [str(BASE/'engine'), str(BASE)]
 import editor
 from gallery import Gallery, online_images
 from workspace import Workspace, Conflict, money, safe
+
+
+class LoopbackServer(ThreadingHTTPServer):
+    def server_bind(self):
+        # HTTPServer looks up the FQDN before listen(), which can stall even
+        # for 127.0.0.1 on macOS. XC Save uses the bound address directly.
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
 
 class Handler(editor.EditorRoutes, BaseHTTPRequestHandler):
@@ -126,7 +135,7 @@ def load_workspace(service):
 def main():
     editor.DATA = Path(os.environ['XCSAVE_MODULE_DATA_DIR'])
     editor.DATA.mkdir(parents=True,exist_ok=True)
-    with ThreadingHTTPServer(('127.0.0.1',int(os.environ['XCSAVE_PORT'])),Handler) as service:
+    with LoopbackServer(('127.0.0.1',int(os.environ['XCSAVE_PORT'])),Handler) as service:
         service.gallery = Gallery(editor.UI/'gallery', editor.DATA/'images',
                                   online=online_images(os.getenv('XCSAVE_MODULE_CONFIG')))
         # Serve the shell while the workspace loads.
