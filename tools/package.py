@@ -64,7 +64,11 @@ def validate(archive, target):
             assert not any(f.startswith('runtime/') or f.lower().endswith(
                 ('.exe', '.dll', '.pyd', '.bat', '.cmd', '.so', '.dylib')) for f in files)
         assert {'module.json', 'server.py', 'engine/asav.py', 'engine/storycheck.py',
-                'ui/body-preview.js', 'ui/wardrobe/npc-names.json', 'LICENSE', 'NOTICE', 'CREDITS.md'} <= files
+                'ui/body-preview.js', 'ui/wardrobe/npc-names.json', 'ui/redesign/wardrobe.css',
+                'ui/fursuit.js', 'ui/fursuit-data.js', 'ui/fursuit.css', 'engine/fursuit.py',
+                'engine/fursuitdata.py', 'engine/npcwearcache.py', 'engine/charlookscachex.py',
+                'engine/npcwearcache.zlib', 'engine/charlookscachex.zlib',
+                'LICENSE', 'NOTICE', 'CREDITS.md'} <= files
         assert set(meta['gameNames']) == set(meta['titleIds'])
         assert meta['workspaceMode'] == 'required' and meta['platforms'] == ['ps5']
         assert 'edit' in meta['capabilities']

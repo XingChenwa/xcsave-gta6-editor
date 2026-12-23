@@ -1,4 +1,5 @@
 """XC Save workspace adapter. All mutations go through commit()."""
+from contextlib import nullcontext
 from hashlib import sha256
 import json
 import os
@@ -10,7 +11,6 @@ import struct
 import tempfile
 
 import asav
-import charlooks
 import editor
 import money
 import savedit
@@ -195,6 +195,7 @@ class Workspace:
         self.local_only = False
         self.pc_workspace = False
         self.issues = []
+        self.save_warnings = []
         self.slots = editor.STATE['slots'] = []
         editor.CACHE.clear()
         self.version = secrets.token_hex(16)
@@ -302,7 +303,7 @@ class Workspace:
     def public(self):
         return dict(selectionId=self.version, decryptScope=self.scope, localOnly=self.local_only,
                     pcWorkspace=self.pc_workspace,
-                    issues=self.issues, hasSession=bool(self.slots),
+                    issues=self.issues, saveWarnings=self.save_warnings, hasSession=bool(self.slots),
                     slots=[{k:v for k,v in s.items() if not k.startswith('_')} for s in self.slots],
                     localEdit=True, teleport=True, version=editor.VERSION, itemMax=5492, itemHeadroom=300)
 
@@ -328,6 +329,9 @@ class Workspace:
         if not isinstance(items, list) or not items or len(items) > len(self.slots):
             raise ValueError('修改列表无效')
         prepared = {}
+        warnings = []
+        labels = {'charLooks': '角色外观', 'npcDress': 'NPC 外观上的服装',
+                  'npcWear': 'NPC 服装', 'eyeColour': '眼睛颜色', 'outfits': '已下架的搭配'}
         for item in items:
             name = item['slot']
             slot = next((s for s in self.slots if s['file'] == name), None)
@@ -335,10 +339,21 @@ class Workspace:
                 raise ValueError('存档槽不存在或重复')
             self.verify(slot)
             validate_story(slot['_bytes'])
-            with charlooks.session_scope(editor.charlooks_customs()):
+            # Avoid loading the large appearance catalogues at startup or on
+            # unrelated edits. Individual editor steps import what they use.
+            customs = editor.charlooks_customs()
+            scope = nullcontext()
+            if customs:
+                import charlooks
+                scope = charlooks.session_scope(customs)
+            with scope:
                 data, log = savedit.apply(slot['_bytes'], editor.patch_edits(item))
             if not log:
                 raise ValueError(slot['inner'] + ' 没有可写入的修改')
+            for change in log:
+                if change.get('skipped') or change.get('skippedPicks'):
+                    part = labels.get(change.get('what'), '部分修改')
+                    warnings.append(f"{slot['subtitle']} · 未应用{part}，其余修改已保存。")
             if slot['sizeLimit'] and len(data) > slot['sizeLimit']:
                 data = savedit.autosave_trim(data)
                 if len(data) > slot['sizeLimit']:
@@ -374,5 +389,6 @@ class Workspace:
         for slot, data, disk in prepared.values():
             slot.update(checked[slot['_path']], _bytes=data, _disk=disk, _sha256=sha256(disk).digest())
         editor.CACHE.clear()
+        self.save_warnings = warnings
         self.version = secrets.token_hex(16)
         return {'saved':len(written)}

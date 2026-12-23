@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: '17 */6 * * *'
   workflow_dispatch:
+    inputs:
+      pinned:
+        description: 'Test the pinned editor release instead of upstream main'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -23,10 +28,15 @@ jobs:
           persist-credentials: false
       - id: latest
         shell: bash
+        env:
+          TEST_PINNED: ${{ inputs.pinned }}
         run: |
           pinned=$(jq -r .commit tools/upstream.json)
-          remote=$(git ls-remote --exit-code https://github.com/NotHGM/save-garage.git refs/heads/main)
-          revision=${remote%%[[:space:]]*}
+          revision=$pinned
+          if [[ "$TEST_PINNED" != true ]]; then
+            remote=$(git ls-remote --exit-code https://github.com/NotHGM/save-garage.git refs/heads/main)
+            revision=${remote%%[[:space:]]*}
+          fi
           [[ $revision =~ ^[0-9a-f]{40}$ ]]
           echo "revision=$revision" >> "$GITHUB_OUTPUT"
           echo "Pinned $pinned / upstream $revision" >> "$GITHUB_STEP_SUMMARY"
@@ -62,10 +72,23 @@ jobs:
           git -C .work/upstream checkout --detach FETCH_HEAD
       - name: Extract editor and prepare source patch
         shell: bash
+        env:
+          TEST_PINNED: ${{ inputs.pinned }}
         run: |
+          if [[ "$TEST_PINNED" == true ]]; then
+            mkdir -p .work/latest
+            cp module/ui/gallery/thumbs/manifest.json .work/latest/thumbs.json
+            cp module/ui/gallery/thumbs/hair/manifest.json .work/latest/thumbs-hair.json
+            cp module/ui/gallery/carpics/manifest.json .work/latest/carpics.json
+            cp module/ui/gallery/missions/manifest.json .work/latest/missions.json
+            cp module/ui/gallery/map/sat/meta.json .work/latest/map.json
+          fi
           python -B tools/sync.py
           git add -A -- module tools LICENSE CREDITS.md NOTICE
           git diff --cached --binary > .work/candidate.patch
+          if [[ "$TEST_PINNED" == true ]]; then
+            git diff --cached --exit-code --stat
+          fi
       - name: Build all ZIPs and test the Windows package
         shell: bash
         run: |

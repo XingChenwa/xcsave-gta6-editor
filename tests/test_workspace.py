@@ -29,6 +29,33 @@ class ServerTests(unittest.TestCase):
                 self.assertEqual(service.server_port, service.socket.getsockname()[1])
 
 
+class WardrobeTests(unittest.TestCase):
+    def test_merge_two_npc_pieces(self):
+        import featurelib
+        import npcwear
+        import wardrobe
+        app = json.loads(wardrobe.appearance())
+        for person in app[featurelib.CODE][featurelib.key(charlooks.LOOKS)][charlooks.K_OUTFITS]:
+            person[charlooks.K_CACHE] = [json.loads(charlooks.EMPTY_ENTRY) for _ in range(charlooks.CACHE_N)]
+        data = wardrobe.save(app=json.dumps(app, separators=(',', ':')).encode())
+        pieces = ['0033d0ab', '003f0af1']
+        before = npcwear.read(data)
+        edit = {'experimental': True, 'lucia': {'kits': [[p, npcwear.BASE] for p in pieces]}}
+        updated, _ = savedit.apply(data, editor.patch_edits({'npcWear': edit}))
+        after = npcwear.read(updated)
+        self.assertEqual(after['lucia']['free'], before['lucia']['free'] - 2)
+        self.assertEqual(after['lucia']['worn'], pieces)
+        self.assertEqual(after['jason'], before['jason'])
+
+    def test_new_appearance_edits_reach_the_engine(self):
+        for key in ('eyeColour', 'npcWear', 'fursuit'):
+            with self.subTest(key=key):
+                edit = {'experimental': True, 'jason': {'kit': '44e21c90'}}
+                self.assertEqual(editor.patch_edits({key: edit})[key], edit)
+                with self.assertRaises(ValueError):
+                    editor.patch_edits({key: 'on'})
+
+
 class WorkspaceTests(unittest.TestCase):
     def setUp(self):
         tmp = TemporaryDirectory()
@@ -102,6 +129,21 @@ class WorkspaceTests(unittest.TestCase):
         after=self.files()
         self.assertEqual(self.before.keys(),after.keys())
         self.assertEqual({p for p in self.before if self.before[p]!=after[p]}, {s['_path'] for s in loaded.slots})
+
+    def test_skipped_npc_wear_is_reported_until_next_save(self):
+        import featurelib
+        change = self.cash(self.a, 6400)
+        change['npcWear'] = {'experimental': True, 'lucia': {'kits': [['10591fb9', '44e21c90']]}}
+        with patch('npcwear.apply', side_effect=featurelib.FeatureError('verify_failed')):
+            self.ws.commit(dict(selectionId=self.ws.version, items=[change]))
+        warnings = self.ws.public()['saveWarnings']
+        self.assertEqual(len(warnings), 1)
+        self.assertIn('未应用NPC 服装', warnings[0])
+        self.assertIn(self.a['subtitle'], warnings[0])
+        loaded = Workspace(self.root, 'smoke')
+        self.assertEqual(fixture.item(loaded.slots[0]['_bytes'], 0, 'cash')['value'], 6400)
+        self.ws.commit(dict(selectionId=self.ws.version, items=[self.cash(self.a, 6500)]))
+        self.assertEqual(self.ws.public()['saveWarnings'], [])
 
     def test_safehouse_cash_does_not_change_uncollected_mail(self):
         mailbox = 0x809f0363

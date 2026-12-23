@@ -513,6 +513,7 @@ import re
 import barber as BB
 import barberdata as BD
 import charlookscache as CC
+import charlookscachex as CCX                              # Boyley1996 (local change): extra Custom-hash drawing data
 import charlooksdata as C
 import charlooksnpc as NPC
 import charlooksworn as CW
@@ -803,9 +804,18 @@ PIECE_KITS = frozenset(k for d in list(LOOK_PIECES.values()) + list(RECIPE_PIECE
 # (the other "Raymond" hash: no f795e8ba record in the game data at all), and 2262edaf ("S4S alt": its record builds,
 # but the garment is necklacependant_mo1_000 on the NPC ped body mo1, not Jason's mr1 or Lucia's fr1, so its entry is
 # body-specific to an NPC and would not draw on a player character).
-NPC_WEAR_KITS = frozenset({'c3eec7e4', '10591fb9', 'd59862c3',
-                           'f3b237ff', '9a02f875', 'feaf853e', 'a1f5ca2e', '9f6df893', 'cb5ba5db', '63bdda43',
-                           '4d64dcd4'})
+# The curated, reported-and-included set above is the proven tier (each hand-labelled in npcwear.PIECES).
+NPC_WEAR_CURATED = frozenset({'c3eec7e4', '10591fb9', 'd59862c3',
+                             'f3b237ff', '9a02f875', 'feaf853e', 'a1f5ca2e', '9f6df893', 'cb5ba5db', '63bdda43',
+                             '4d64dcd4'})
+# NPC_WEAR_KITS is ONLY the curated proven set, so their entries are built into charlookscache.py (GEN_CACHE -> ALL_CACHE)
+# and charlooks presets and the playaswrite round-trip are unchanged. 1.68.0 (wardrobeeverything): the full 4,074
+# player-body expansion (engine/npcweardata.py) is built into a SEPARATE cache (engine/npcwearcache.py via
+# tools/gen_npcwearcache.py) that ONLY npcwear.py consults, so it never enters the shared ALL_CACHE that charlooks
+# presets use (folding it in there made a preset apply fill render-cache holes that restore does not clean up, i.e. it
+# reintroduced the render-cache bloat 1.67.0 fixed). npcwear can place an entry from either cache; it only ever fills an
+# empty slot, so it cannot corrupt a save.
+NPC_WEAR_KITS = NPC_WEAR_CURATED
 # 1.66.0 (eyecolour, EXPERIMENTAL, NOT console tested in Save Garage): the eye-colour kits the "change eye colour"
 # feature (eyecolour.py) can swap a character's worn eye kit to. Eye colour is baked into the eye kit (its Drawable and
 # Albedo asset, not a tint), so changing colour means swapping the whole eye kit in the character's look records (the
@@ -883,10 +893,11 @@ LOOK_NOTES[('jason', 'drequan')] = {
 # so the row names it alongside the hand mark. Still display only; the look writes the same bytes.
 LOOK_NOTES[('lucia', 'vicki')] = {
     'tattoos': frozenset(),
-    'note': 'Vicki now comes with her own skin, so her tattoos carry over, and her hair is written as her own magenta '
-            'and black two-tone, the way her confirmed save holds it, instead of coming out blonde. This is as close to '
-            'Vicki as the save data allows (the two-tone is not tested on a console yet). To take everything off again, '
-            'put Lucia’s own look back. Thanks to dari.anis for testing this with us and sticking with it.'}
+    'note': 'Vicki is written with her own skin and her own magenta and black two-tone hair, the way her confirmed save '
+            'holds it, so her tattoos carry over instead of her loading blonde. This is experimental and console '
+            'dependent: it is not tested on every console, and on some you may still see her blonde with no tattoos. To '
+            'take everything off again, put Lucia’s own look back. Thanks to dari.anis for testing this with us and '
+            'sticking with it.'}
 # 1.63.0 (mandydecal; GitHub #424, EstVsq): the two skin decals Mandy's make-up carries (bdee046e and a28df068, a mark
 # on the right hand among them). The community Mandy save and the Lucia looks built on it (Mandy, Sexyy Red, Valentina,
 # Vicki and Nicole) draw them in the Face and make-up part, in the look records' face group, not as tattoo kits (their
@@ -954,6 +965,33 @@ _recipe_check()
 COMMUNITY_CACHE = {k: v.encode() for (who, _), d in _CM.items() for k, v in d['cache'].items()
                    if k not in GEN_CACHE and k not in C.OWN[who]}
 ALL_CACHE = {**GEN_CACHE, **SAVE_CACHE, **COMMUNITY_CACHE, **CW_CACHE}   # a working save's own bytes win over the built ones
+# Boyley1996 (local change): the Custom hash / version (state) feature's cache: ALL_CACHE plus the extra drawing-data
+# entries (charlookscachex.py: the ~41k wardrobe kits charlookscache.py does not carry). This is DELIBERATELY separate
+# from ALL_CACHE so presets, looks, recipes and the restore/way-back path are byte-for-byte unchanged (folding the extra
+# entries into ALL_CACHE reintroduces the render-cache bloat 1.67.0 fixed, as the NPC_WEAR_KITS note records). Only the
+# Custom hash checker/version/where reads (charlookshash.py) and the Custom hash write (custom_extras, scoped per write
+# like a community look's look['cache']) ever use it. ALL_CACHE's bytes win where a kit is in both.
+# XC Save: preserve the upstream read-only mapping interface and precedence.
+from collections.abc import Mapping
+from functools import cached_property
+
+
+class _CustomCache(Mapping):
+    @cached_property
+    def _entries(self):
+        return {**{k: v.encode() for k, v in CCX.entries().items()}, **ALL_CACHE}
+
+    def __getitem__(self, key):
+        return self._entries[key]
+
+    def __iter__(self):
+        return iter(self._entries)
+
+    def __len__(self):
+        return len(self._entries)
+
+
+CUSTOM_CACHE = _CustomCache()
 
 
 def _unpack(s):
@@ -1103,7 +1141,11 @@ def skin_fill(who, group):
 
 # 1.64.0 (redneck17b-164) / 1.65.0 (redneckfull-165): a HAND-BUILT, BEST-EFFORT experimental full look for a
 # heavily-requested female redneck ambient ped (model 0x5d4c75e3a4f64366, her look 17 of 20; the "white hair"
-# redneck). Her ped-variation data is not on this machine and the mod menu could not give a per-slot dump, so
+# redneck). The community (PxrpXO and the "RedneckF2NudePoolWhiteHair" thread) know her as "Sable", so 1.68.0 names
+# the look "Sable (Redneck Pool)" (sablename-168) so she is findable by that name while still reading as the redneck;
+# the look's kits, write and safety are unchanged. Her pool/nude outfit kits from that dump (883a2724, 87f58d72,
+# 11a1bdcf) stay deliberately dropped, not console-proven and byte-unsafe to add blind (see the dropped list below).
+# Her ped-variation data is not on this machine and the mod menu could not give a per-slot dump, so
 # tools/gen_charlooksnpc.py cannot build her and this look is NOT in the generated engine/charlooksnpc.py block (the
 # generator's --check is untouched). It is carried here, in the hand-maintained module, like the other hand-made looks.
 # 1.64.0 wrote her face and hair only (a 'people' look); that left her with the player's own skin tone and Lucia's
@@ -1135,7 +1177,7 @@ def skin_fill(who, group):
 # says the rest. Safety is proven here: it applies on the synth save, round-trips byte for byte, a reapply is a no-op,
 # and it writes only her own face, hair and body and no other look (tests/test_redneck17_164.py).
 EXPERIMENTAL = (
-    {'id': 'redneck17b', 'model': '0x5d4c75e3a4f64366', 'who': 'lucia', 'fit': 'fr1', 'name': 'Redneck Pool (F)',
+    {'id': 'redneck17b', 'model': '0x5d4c75e3a4f64366', 'who': 'lucia', 'fit': 'fr1', 'name': 'Sable (Redneck Pool)',
      'about': '', 'src': 'gen', 'gen': True, 'kind': 'cast', 'outfits': 20,
      'face': [['9aafe86d', BASE], ['9a20772d', BASE], ['adb206b7', BASE], ['85b3e49b', BASE], ['da4d2c04', BASE],
               ['ed030e9a', BASE], ['69967828', BASE]],
@@ -1716,7 +1758,7 @@ def _text(kits):
 
 
 def _choice(who, c):
-    if not isinstance(c, dict) or set(c) - {'preset', 'parts', 'restore', 'shape', 'size', 'ownSkin', 'addPieces', 'redraw', 'custom', 'hashes', 'resetShape'} or ('preset' in c and 'restore' in c):
+    if not isinstance(c, dict) or set(c) - {'preset', 'parts', 'restore', 'shape', 'size', 'ownSkin', 'omitMandyDecals', 'addPieces', 'redraw', 'custom', 'hashes', 'resetShape'} or ('preset' in c and 'restore' in c):
         raise fl.FeatureError('bad_request', who)
     if 'resetShape' in c:                          # BODY SLIDERS reset (resetsliders-164): take every slider kit out, alone
         if c['resetShape'] is not True or set(c) - {'resetShape'}:
@@ -1731,6 +1773,9 @@ def _choice(who, c):
         if set(c) - {'custom', 'hashes'}:
             raise fl.FeatureError('bad_request', who)
         return ('custom', AH().entries(who, c['custom']), None, None, None, hashes)
+    if 'omitMandyDecals' in c and (not isinstance(c['omitMandyDecals'], bool)
+                                    or (who, c.get('preset')) != ('lucia', 'mandy')):
+        raise fl.FeatureError('bad_request', who)
     if 'ownSkin' in c and (not isinstance(c['ownSkin'], bool) or 'preset' not in c):     # 1.60.0 (npcskin)
         raise fl.FeatureError('bad_request', who)
     if 'addPieces' in c and (not isinstance(c['addPieces'], bool) or 'preset' not in c):  # 1.62.0 (nikoraid)
@@ -1799,6 +1844,13 @@ def _choice(who, c):
         if not own_skin_strips(p):    # (1.63.0 lucskintoggle: a confirmed look too, an opt-in; off it writes as before)
             raise fl.FeatureError('bad_request', who)
         p = own_skin(p)               # (the parts stay the look's: a body of hands and feet only still gives hers back)
+    if c.get('omitMandyDecals'):
+        # GitHub #424: the mark on the right hand is one of the two make-up decals the community Mandy save brings
+        # (MAKEUP_DECALS), not a tattoo Lucia owns. An opt-in: only this pick's copy of the look leaves them out, and
+        # off it writes the confirmed look as before. The body decal and the worn kits stay.
+        if 'face' not in parts:
+            raise fl.FeatureError('bad_request', who)
+        p = {**p, 'omitMandyDecals': True, 'face': [x for x in p['face'] if x[0] not in MAKEUP_DECALS]}
     if c.get('addPieces'):            # 1.62.0 (nikoraid): a recipe look's other pieces too, for a look with them only
         if not recipe_of(p) or (who, pid) not in RECIPE_PIECES:
             raise fl.FeatureError('bad_request', who)
@@ -1807,10 +1859,9 @@ def _choice(who, c):
         if (who, pid) not in REDRAW_ZONE1:
             raise fl.FeatureError('bad_request', who)
         p = {**p, 'redraw': True, 'id': pid}
-    if hashes:                        # 1.62.0 (anyhash-162): the custom hashes written before come out with the look's parts
-        if recipe_of(p):
-            raise fl.FeatureError('bad_request', who)
-        p = {**p, 'hashes': hashes}
+    if hashes and not recipe_of(p):   # 1.62.0 (anyhash-162): the custom hashes written before come out with the look's
+        p = {**p, 'hashes': hashes}    # parts. GitHub #693 (1.67.0): a recipe look is written whole (records, worn
+                                       # record, cache), the hashes out with the rest: the pick is taken, as Niko alone
     return ('preset', (p, parts), None, None, shape)
 
 
@@ -2263,7 +2314,7 @@ def recipe_copy(t, who, b, recs):
     return out
 
 
-def cache_for(entries, worn, who='lucia', look=None, gone=()):
+def cache_for(entries, worn, who='lucia', look=None, gone=(), cache=None):
     """The cache with the entries of the worn record's look kits in it (CW: a working save's bytes; the rest built
     from the game's data, charlookscache.py), as the working saves hold them: the second zone (entries 12-21) takes them
     first (a CW look's in its working save's order; any other look's head, eyes, hair, hands, feet, lashes, eye caps
@@ -2271,18 +2322,22 @@ def cache_for(entries, worn, who='lucia', look=None, gone=()):
     decals, skin overlays, make-up and tattoos last. A worn record without such kits gives the cache the game wrote.
     look: a community save's look (1.59.1): its own entries, in its save's order (zone, then after and looked).
     gone: kits whose entries come out even when no look holds them (1.61.0, GitHub #427: a hairstyle the write took out
-    of the worn record, the game's own entry for an NPC style among them)."""
+    of the worn record, the game's own entry for an NPC style among them).
+    cache: Boyley1996 (local change) the kit -> entry built-set this write uses (default ALL_CACHE; the Custom hash write
+    passes CUSTOM_CACHE so a piece's extra drawing-data entry is placed). ALL_CACHE callers are byte-for-byte unchanged."""
+    if cache is None:
+        cache = ALL_CACHE
     if len(entries) < CACHE_N:
         raise fl.FeatureError('looks_layout', 'cache')
-    ours = [k for k in dict.fromkeys(k for k, _ in worn) if k in ALL_CACHE]
-    src = ALL_CACHE
+    ours = [k for k in dict.fromkeys(k for k, _ in worn) if k in cache]
+    src = cache
     if look and look.get('community'):
-        src = {**ALL_CACHE, **look['cache']}
+        src = {**cache, **look['cache']}
         zr = {k: i for i, k in enumerate(look['zone'])}
         ar = {k: i for i, k in enumerate(look['after'] + look['looked'])}
         zone = sorted((k for k in ours if k in zr), key=zr.get)
         after = sorted((k for k in ours if k not in zr), key=lambda k: ar.get(k, len(ar)))
-        return _cache_seq(entries, zone, after, src, gone)
+        return _cache_seq(entries, zone, after, src, gone, cache)
     # the places of the working save these kits come from (looks share kits: Valentina wears Mandy's hands and lashes)
     d = max(CW.LOOKS.values(), key=lambda d: len(set(d['zone'] + d['after']) & set(ours)), default=None)
     if d and set(ours) <= set(CW_CACHE):                  # a working save's look: as before (1.57.0)
@@ -2296,27 +2351,33 @@ def cache_for(entries, worn, who='lucia', look=None, gone=()):
         rank = lambda k: wr.index(ROLES[k]) if ROLES.get(k) in wr else 99  # noqa: E731
         zone = sorted((k for k in ours if ROLES.get(k) in zr), key=lambda k: zr.index(ROLES[k]))
         after = sorted((k for k in ours if ROLES.get(k) not in zr), key=rank)
-    return _cache_seq(entries, zone, after, src, gone)
+    return _cache_seq(entries, zone, after, src, gone, cache)
 
 
-def closed(entries):
+def closed(entries, cache=None):
     """(1.62.0, lucianpc; HOLES IN THE RENDER CACHE) The game's cache as the way back from a look gives it: the empty
     entries of the second zone and past entry 22 dropped, the rest in their order from entry 12 (zone padded with empty
     entries, entries 0-11 and 22 as they are). None when one of those empty entries isn't the one the game writes
-    (EMPTY_ENTRY), so nothing but the game's empty entries can be lost; the entries as they are when there is no hole."""
+    (EMPTY_ENTRY), so nothing but the game's empty entries can be lost; the entries as they are when there is no hole.
+    cache: the built-set (default ALL_CACHE; the Custom hash write passes CUSTOM_CACHE)."""
+    if cache is None:
+        cache = ALL_CACHE
     rest = entries[CACHE_A:CACHE_A + CACHE_B] + entries[CACHE_A + CACHE_B + 1:]
     if len(entries) < CACHE_N or any(_kitid(e) == '00000000' and e != EMPTY_ENTRY for e in rest):
         return None
-    if any(_kitid(e) in ALL_CACHE for e in rest):              # a look's entries: not the game's own cache
+    if any(_kitid(e) in cache for e in rest):              # a look's entries: not the game's own cache
         return None
-    return _cache_seq(entries, [], [], ALL_CACHE)
+    return _cache_seq(entries, [], [], cache, cache=cache)
 
 
-def _cache_seq(entries, zone, after, src, gone=()):
+def _cache_seq(entries, zone, after, src, gone=(), cache=None):
     """The cache with these look entries (src: kit -> entry) in the second zone first, then the entries that were there
-    that no look holds (but those of gone), then the rest past entry 22."""
+    that no look holds (but those of gone), then the rest past entry 22. cache: the built-set for telling a save's own
+    entries from ones this write rebuilds (default ALL_CACHE; CUSTOM_CACHE for the Custom hash write)."""
+    if cache is None:
+        cache = ALL_CACHE
     rest = entries[CACHE_A:CACHE_A + CACHE_B] + entries[CACHE_A + CACHE_B + 1:]
-    user = [e for e in rest if _kitid(e) != '00000000' and _kitid(e) not in ALL_CACHE and _kitid(e) not in gone]
+    user = [e for e in rest if _kitid(e) != '00000000' and _kitid(e) not in cache and _kitid(e) not in gone]
     seq = [src[k] for k in zone] + user + [src[k] for k in after]
     zb = seq[:CACHE_B] + [EMPTY_ENTRY] * max(0, CACHE_B - len(seq))
     return entries[:CACHE_A] + zb + [entries[CACHE_A + CACHE_B]] + seq[CACHE_B:]
@@ -2596,9 +2657,17 @@ def extras(t, who, choice):
         out.append((span[0], span[1], _text(new)))
         info['worn'] = new
     # the worn record's pieces that take a cache entry: the look's, never the player's own facial hair (1.59.0: a
-    # look's brows can be a barber beard's kit, a2793f3a among them, and the game writes no entry for his own)
+    # look's brows can be a barber beard's kit, a2793f3a among them, and the game writes no entry for his own).
+    # 1.67.0 (looksfix-167): nor any other kit of the player's own. The game writes no cache entry for a kit that is the
+    # player's own (module docstring, "the player's own kits get no entry here"), so one must never be drawn here on its
+    # own account. This only ever mattered once an own kit entered ALL_CACHE: the 1.66.0 eyecolour work registered
+    # Lucia's own eye kit 9b098d4e (and Jason's 90355d25) as a curated eye-colour option, so a pure "put back the own
+    # look" restore, whose worn record holds that own eye kit, was adding its entry to an empty cache slot and growing
+    # the save. A look's own worn piece (look_worn) still keeps its entry, and the eyecolour/npcwear features write
+    # their entries through their own holes-only paths, not this one, so a real eye-colour swap or NPC garment is
+    # unaffected.
     look_worn = {k for k, _ in arg[0].get('worn') or []} if kind == 'preset' else set()
-    drawn = [x for x in new if x[0] in look_worn or not grooming(who, x[0])]
+    drawn = [x for x in new if x[0] in look_worn or (not grooming(who, x[0]) and x[0] not in C.OWN[who])]
     looked = []                         # a working save's look kits it has a cache entry for but doesn't wear (1.58.0)
     if kind == 'preset' and arg[0].get('cw'):
         mine = {k: g for g in GROUPS for k, _ in arg[0][g]}
@@ -2614,7 +2683,12 @@ def extras(t, who, choice):
     gone = set()
     if kind == 'preset' and 'hair' in arg[1]:
         gone = {k for k, _ in kits if is_style_kit(who, k)} - {k for k, _ in new}
-    _cache_extras(t, who, st, new, drawn, looked, arg[0] if kind == 'preset' else None, whole, out, info, gone)
+    # Boyley1996 (local change): a write that takes out custom hashes (Put back, or a look/'own' picked over them with
+    # 'hashes') uses CUSTOM_CACHE so a piece's extra drawing-data entry is taken back out, the same cache the Custom
+    # hash write placed it with. Every other write stays on ALL_CACHE, so presets, looks and restores are unchanged.
+    takes_custom = (kind == 'restore' and len(choice) > 6 and choice[6]) or (kind == 'preset' and arg[0].get('hashes'))
+    cache = CUSTOM_CACHE if takes_custom else ALL_CACHE
+    _cache_extras(t, who, st, new, drawn, looked, arg[0] if kind == 'preset' else None, whole, out, info, gone, cache)
     want = None
     if kind == 'preset' and (arg[0].get('cw') or any(k in ALL_CACHE for k, _ in drawn)):
         want = {K_ACTIVE: '%08x' % WORN, K_LAST: '%08x' % WORN}      # she wears the record the look's pieces are in
@@ -2630,11 +2704,15 @@ def extras(t, who, choice):
     return out, info
 
 
-def _cache_extras(t, who, st, new, drawn, looked, look, whole, out, info, gone=()):
+def _cache_extras(t, who, st, new, drawn, looked, look, whole, out, info, gone=(), cache=None):
     """The render cache's part of extras() (and of worn_hair()): its new text into out and info, or why it is left as
     the game wrote it (info 'cacheSkipped'). new: the worn record's kits after the write; drawn: those of them that take
     an entry; looked: a working save's look kits it has an entry for but doesn't wear; look: the preset (a community
-    look's own order); whole: a kept copy's; gone: hairstyles the write took out of the worn record (cache_for)."""
+    look's own order); whole: a kept copy's; gone: hairstyles the write took out of the worn record (cache_for).
+    cache: Boyley1996 (local change) the built-set this write uses (default ALL_CACHE; the Custom hash write passes
+    CUSTOM_CACHE so an extra drawing-data entry is placed and read back exactly). ALL_CACHE callers are unchanged."""
+    if cache is None:
+        cache = ALL_CACHE
     nk_on = st['cache'] is not None and any(e in NK_ENTRIES for e in st['cache'][1])
     if nk_on and whole and whole.get('cache') is not None:
         cspan, _ = st['cache']
@@ -2649,26 +2727,26 @@ def _cache_extras(t, who, st, new, drawn, looked, look, whole, out, info, gone=(
         except fl.FeatureError:
             ours = None
         if ours is None:
-            if any(k in ALL_CACHE for k, _ in drawn):
+            if any(k in cache for k, _ in drawn):
                 info['cacheSkipped'] = 'entry'
-        elif any(k in ALL_CACHE for k, _ in drawn) or any(k in ALL_CACHE for k in ours) or blank != entries:
+        elif any(k in cache for k, _ in drawn) or any(k in cache for k in ours) or blank != entries:
             why = None
             if len(entries) < CACHE_N:
                 why = 'short'
             else:
-                got = cache_for(blank, drawn + looked, who, look, gone)
-                if not any(k in ALL_CACHE for k in ours):                # first write: the way back must be exact
-                    back = [x for x in new if x[0] not in ALL_CACHE]
+                got = cache_for(blank, drawn + looked, who, look, gone, cache)
+                if not any(k in cache for k in ours):                # first write: the way back must be exact
+                    back = [x for x in new if x[0] not in cache]
                     # 1.62.0 (lucianpc, GitHub #442 and #427): or give the game's entries back with its holes closed
                     # (HOLES IN THE RENDER CACHE in the module docstring)
-                    ok = [entries] + [c for c in [closed(entries)] if c is not None]
+                    ok = [entries] + [c for c in [closed(entries, cache)] if c is not None]
                     # a gone entry can't come back with the way back: on a first write it stays, as before 1.61.0
-                    if gone and cache_for(got, back, who) not in ok:
-                        got = cache_for(blank, drawn + looked, who, look)
-                    if cache_for(got, back, who) not in ok:
+                    if gone and cache_for(got, back, who, cache=cache) not in ok:
+                        got = cache_for(blank, drawn + looked, who, look, cache=cache)
+                    if cache_for(got, back, who, cache=cache) not in ok:
                         why = 'layout'
             if why:
-                if any(k in ALL_CACHE for k, _ in drawn):
+                if any(k in cache for k, _ in drawn):
                     info['cacheSkipped'] = why
             else:
                 # EXPERIMENTAL first-zone redraw (vickiredraw2-164): place a confirmed look's hair-colour and body/shape
@@ -2744,8 +2822,11 @@ def custom_extras(t, who, choice, st):
     gone = set()
     if any(e['part'] == 'hair' for e in ents):
         gone = {k for k, _ in kits if is_style_kit(who, k)} - {k for k, _ in new}
-    _cache_extras(t, who, st, new, drawn, [], None, None, out, info, gone)
-    if any(k in ALL_CACHE for k, _ in drawn):
+    # Boyley1996 (local change): the Custom hash write uses CUSTOM_CACHE (ALL_CACHE + the extra drawing data) so a piece
+    # the game draws (a body piercing in the picked version, an NPC tattoo) gets its render-cache entry. Scoped to this
+    # write only (like a community look's look['cache']); presets, looks, recipes and restore stay on ALL_CACHE.
+    _cache_extras(t, who, st, new, drawn, [], None, None, out, info, gone, cache=CUSTOM_CACHE)
+    if any(k in CUSTOM_CACHE for k, _ in drawn):
         _ptr_extras(st, {K_ACTIVE: '%08x' % WORN, K_LAST: '%08x' % WORN}, out, info)
     return out, info
 
@@ -3309,6 +3390,8 @@ def apply(b, choice):
                                        label, ', '.join('0x%s' % k for k in bare), P.NAME[who],
                                        'it' if len(bare) == 1 else 'them', 'that hash' if len(bare) == 1 else 'those hashes',
                                        'it' if len(bare) == 1 else 'them'))
+        if kind == 'preset' and arg[0].get('omitMandyDecals'):
+            log[-1]['omitMandyDecals'] = True
         if kind == 'preset' and arg[0].get('ownSkin'):     # 1.60.0 (npcskin): the player's own skin kept
             log[-1]['ownSkin'] = True
         if kind == 'preset' and look_pieces(arg[0], arg[1]):   # 1.60.0 (kodakchain): a look's own pieces worn too

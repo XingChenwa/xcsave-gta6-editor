@@ -54,6 +54,8 @@ $version = (Get-Content -Raw module/module.json | ConvertFrom-Json).version
 
 ## 上游更新
 
+验证正式版时，在 **Run workflow** 中勾选 **Test the pinned editor release instead of upstream main**。这会使用 `tools/upstream.json` 的提交和仓库内的图片索引重新生成模块，检查与提交内容是否一致。未勾选时仍跟踪上游 main。
+
 [检查上游的工作流](https://github.com/XingChenwa/xcsave-gta6-editor/actions/workflows/upstream.yml) 每 6 小时比对 NotHGM/save-garage 的 main 与 [当前固定版本](../tools/upstream.json)。可以通过 **Run workflow** 手动重建。工作流在 Windows 生成三份候选包和补丁，分别在 Windows、Apple 芯片和 Intel Mac 的运行器中测试对应 ZIP。核对全部任务状态后再发布。工作流不会改动分支、覆盖正式版或提交到 XC Save。
 
 1. 打开成功的运行记录，下载并解压 `editor-candidate-*`。检查 `.work/candidate.patch` 和相关的上游提交。相同版本的手动重建可能产生空补丁。

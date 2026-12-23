@@ -74,6 +74,16 @@ XC Save 1.0.20 起也可通过「PC 存档」打开本地槽位或独立 ASAV �
 
 ## 更新
 
+### 1.0.11
+
+同步 [Save Garage 1.68.0](https://github.com/NotHGM/save-garage/releases/tag/v1.68.0) 的剧情编辑器，保留 XC Save 的 PS5 工作区与 PC 兼容副本流程。支持 Windows x64、Apple 芯片 Mac 和 Intel Mac。
+
+- NPC 服装目录改为整页滚动，支持搜索、多件搭配及查看可写入的剩余容量。可粘贴带款式的物品代码，选择同一件服装的不同款式。
+- 新增 Jason 玩偶服配色，修复眼睛颜色修改未写入的问题。部分实验性外观无法应用时，会按槽位提示跳过的内容，其余通过校验的修改仍可保存。
+- 车库车型分类数量与实际筛选结果一致，更新车灯、警笛和车窗贴膜说明。
+
+实验性服装及配色尚未完成 PS5 真机验证，请先保留原始备份。模块沿用 XC Save 的存档读写方式，不包含上游独立客户端的 Xbox 云存档功能。
+
 ### 1.0.10
 
 同步 [Save Garage 1.66.0](https://github.com/NotHGM/save-garage/releases/tag/v1.66.0) 第五步「修改」，新增两个 macOS 安装包。

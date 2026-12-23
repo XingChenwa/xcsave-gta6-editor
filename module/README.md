@@ -1,4 +1,14 @@
-# GTA VI · 剧情存档编辑器 1.0.10
+# GTA VI · 剧情存档编辑器 1.0.11
+
+## 1.0.11 更新内容
+
+同步 [Save Garage 1.68.0](https://github.com/NotHGM/save-garage/releases/tag/v1.68.0) 编辑器，适用于 XC Save 的 PS5 工作区和 PC 兼容副本。
+
+- NPC 服装目录支持连续滚动、多件搭配和款式选择。缺少渲染数据、剩余容量不足时会分别提示。
+- 新增 Jason 玩偶服配色，修复眼睛颜色的保存流程。部分实验性外观未能应用时，顶部会显示对应槽位和跳过的项目。
+- 车库分类数量跟随筛选条件更新，完善车灯和贴膜说明。
+
+请保留原始备份。实验性服装和配色尚未完成 PS5 真机验证，游戏内换装可能恢复默认配色。
 
 ## 1.0.10 更新内容
 
@@ -54,7 +64,7 @@
 
 Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)
 
-本模块是 Save Garage 的非官方修改版，未经 NotHGM 制作、审核或支持。2026-12-20 基于 [1.66.0 源码](https://github.com/NotHGM/save-garage/tree/60c7546279557b72b93d5385a8674f98139f04a2) 提取第五步 Edit，改为 [XC Save](https://xcsave.fun/docs/index.html) API 2 内嵌模块。修改版的 Python 与 JS 源码随包提供。许可及署名见 LICENSE、NOTICE 和 CREDITS.md，适用 GPL v3 及 NOTICE 附加条款。只有 Windows x64 包附带 Python 3.12.10 嵌入版，许可见 runtime/LICENSE.txt。
+本模块是 Save Garage 的非官方修改版，未经 NotHGM 制作、审核或支持。2026-12-23 基于 [1.68.0 源码](https://github.com/NotHGM/save-garage/tree/da8146b590c906e305907dce0ddb3785ef7634c6) 提取第五步 Edit，改为 [XC Save](https://xcsave.fun/docs/index.html) API 2 内嵌模块。修改版的 Python 与 JS 源码随包提供。许可及署名见 LICENSE、NOTICE 和 CREDITS.md，适用 GPL v3 及 NOTICE 附加条款。只有 Windows x64 包附带 Python 3.12.10 嵌入版，许可见 runtime/LICENSE.txt。
 
 ASAV 编解码和剧情结构校验来自 xcsaveps5/builtin_editor，感谢 Alfizari 提供 ASAV 格式相关参数。
 

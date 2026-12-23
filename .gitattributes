@@ -23,6 +23,7 @@ module/ui/vendor/** -text
 *.woff2 binary
 *.ttf binary
 *.gz binary
+*.zlib binary
 *.zip binary
 *.db binary
 *.bin binary

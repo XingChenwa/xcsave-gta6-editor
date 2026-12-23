@@ -1,5 +1,5 @@
 # Save Garage - Copyright (C) 2026 CoreyLyu76 (gta6-save-editor) and NotHGM - GNU GPL v3; NotHGM's parts also carry
-# Modified for XC Save, 2026-12-20. Editor functions only.
+# Modified for XC Save, 2026-12-23. Editor functions only.
 import json, math, re, threading
 from pathlib import Path
 from urllib.parse import parse_qs
@@ -8,7 +8,7 @@ DATA = None
 def scrub(msg):
     return msg
 
-VERSION = "1.66.0"
+VERSION = "1.68.0"
 UI = Path(__file__).resolve().parents[1] / 'ui'
 STATE = {'session': True, 'slots': []}
 CACHE = {}
@@ -341,6 +341,24 @@ def slot_items(slot):
         except Exception as e:                  # a save this can't read leaves the rest of the section working
             out['nails'] = None
             out['errors']['nails'] = repr(e)[:200]
+        try:                                    # Jason's fursuit: whether it can go on, and its colours now (fursuit.py)
+            import fursuit
+            out['fursuit'] = fursuit.read(b)
+        except Exception as e:                  # a save this can't read leaves the rest of the section working
+            out['fursuit'] = None
+            out['errors']['fursuit'] = repr(e)[:200]
+        try:                                    # 1.66.0 (eyecolour.py, experimental): each character's worn eye kit now and the colours on offer
+            import eyecolour
+            out['eyeColour'] = eyecolour.read(b)
+        except Exception as e:                  # a save this can't read leaves the rest of the section working
+            out['eyeColour'] = None
+            out['errors']['eyeColour'] = repr(e)[:200]
+        try:                                    # 1.66.0 (npcwear.py, experimental): the curated NPC garments (Chrome Hearts
+            import npcwear                       # pants, chains) that can be worn now WITH their render-cache entry, per character
+            out['npcWear'] = npcwear.read(b)
+        except Exception as e:                  # a save this can't read leaves the rest of the section working
+            out['npcWear'] = None
+            out['errors']['npcWear'] = repr(e)[:200]
         try:                                    # Character looks: the looks on offer and what each character's looks hold (charlooks.py)
             import charlooks
             with charlooks.session_scope(charlooks_customs()):  # 1.65.0: recognise a this-session custom look as 'now'
@@ -599,6 +617,19 @@ def patch_edits(body):
         # 1.64.0 (noshow-164, GitHub #297): the save's platform, set here from the session; a noshow='xbox' piece stays
         # refused on Xbox, let through (with force) on a non-Xbox target.
         edits['npcDress'] = {**body['npcDress'], 'xbox': not is_ps5_session()}
+    if body.get('npcWear'):                     # 1.66.0 (npcwear.py, experimental): a curated NPC garment worn now (Chrome
+        if not isinstance(body['npcWear'], dict):   # Hearts pants, the reported chains), WITH its render-cache entry so the
+            raise ValueError('npcWear must be an object')   # game draws it. npcwear._norm rejects any key but experimental
+        edits['npcWear'] = body['npcWear']      # and the characters, so this is passed through plain (no xbox flag).
+    if body.get('eyeColour'):                   # 1.66.0 (eyecolour.py, experimental, GitHub #694): swap the worn eye kit
+        if not isinstance(body['eyeColour'], dict):   # to a chosen colour with its render-cache entry. eyecolour._norm
+            raise ValueError('eyeColour must be an object')   # rejects any key but experimental and the characters, so
+        edits['eyeColour'] = body['eyeColour']  # pass through plain (no xbox flag), like npcWear. Without this the eye
+                                                # colour save path got dropped server-side and returned no_change (#694).
+    if body.get('fursuit'):                     # Jason's fursuit in the player's colours (fursuit.py, experimental)
+        if not isinstance(body['fursuit'], dict):
+            raise ValueError('fursuit must be an object')
+        edits['fursuit'] = body['fursuit']
     if body.get('nails'):                       # the nail salon: keep one manicure/pedicure, or take them off (nails.py, experimental)
         if not isinstance(body['nails'], dict):
             raise ValueError('nails must be an object')
@@ -988,7 +1019,7 @@ class EditorRoutes:
                 raise Fail('bad_slot')
             b = slot_bytes(slot)
             try:
-                if path == '/api/garage/share':        # parked cars of this save -> their codes (and a file for several)
+                if path == '/api/garage/share':        # eligible cars of this save -> their codes (and a file for several)
                     keys = body.get('keys') if 'keys' in body else [body.get('key')]
                     if not isinstance(keys, list) or not 1 <= len(keys) <= vehicleshare.MAX_CARS:
                         raise _fl.FeatureError('bad_request')
@@ -998,7 +1029,8 @@ class EditorRoutes:
                         raise _fl.FeatureError('bad_request')
                     got = vehicleshare.share(b, keys, edits or None)
                     cars = got['cars']
-                    out = {'cars': cars, 'edits': got['edits'], 'experimental': True, 'tested': vehicleshare.TESTED,
+                    out = {'cars': cars, 'edits': got['edits'], 'experimental': True,
+                           'tested': vehicleshare.TESTED and all(c['spot'] is not None for c in cars),
                            'file': vehicleshare.build_file([dict(c['car'], label=c['label']) for c in cars]),
                            'fileExt': vehicleshare.FILE_EXT}
                     return self._send(200, out)

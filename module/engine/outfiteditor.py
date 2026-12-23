@@ -200,6 +200,7 @@ import re
 
 import equip
 import featurelib as fl
+import fursuit
 import gamelabels
 import garmentdata
 import garmentdrops
@@ -349,6 +350,17 @@ def _recs(entry):
 _parsed = fl.TextMemo(json.loads, size=3)
 
 
+def _drawn_state(g, s):
+    """Boyley1996 (local change): a state the garment's own drawing data lists (charlookshash.states_of) is one the
+    game draws it in, so it isn't bad_state (the body piercings' versions, 809a989f). Read only (CUSTOM_CACHE), it
+    never changes a write."""
+    try:
+        import charlookshash
+        return ('%08x' % s) in charlookshash.states_of('%08x' % g)
+    except Exception:
+        return False
+
+
 class _Evidence:
     """What this save (and the bundled outfits) show for one character: each garment's states, the labels in use, the
     records that exist, the wardrobe rows."""
@@ -389,6 +401,8 @@ class _Evidence:
         self.known_states = (set(equip.STATES) | {x for v in self.states.values() for x in v} | {st for _, st in PS5_SEEN[who]}
                              | {x for _, sts in wearstates.GAME[who].values() for x in sts}
                              | {x for v in self.story_states.values() for x in v})
+        if who == 'jason':                              # the fursuit heads' expressions (fursuit.HEAD_STATES)
+            self.known_states |= {int(x, 16) for x in fursuit.HEAD_STATES}
         self.labels = {GENERIC: 'Outfit'}
         for lab, name in BUNDLED_LABELS.items():
             self.labels.setdefault(lab, name)
@@ -437,7 +451,7 @@ class _Evidence:
         like any other try-on piece the game hasn't given, not hard-refused."""
         if g in equip.HIDES.get(self.who, {}):          # never written (equip.HIDES)
             return ['hides_outfit']
-        if s not in self.known_states:
+        if s not in self.known_states and not _drawn_state(g, s):
             return ['bad_state']
         if (g, s) in PS5_SEEN[self.who]:
             return []

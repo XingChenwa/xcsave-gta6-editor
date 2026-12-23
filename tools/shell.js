@@ -117,7 +117,8 @@ async function init() {
     $('#scope').textContent=scope+' · 可编辑 '+S.state.slots.length+' 个存档槽';
     $('#scope').hidden=false;
   }
-  $('#issues').textContent=S.state.issues.join('\n');
+  const warnings=S.state.saveWarnings||[];
+  $('#issues').textContent=[...S.state.issues,...warnings].join('\n');
   if(!S.state.slots.length) {
     if(S.state.pcWorkspace){
       main.textContent='没有可编辑的 PC 剧情存档。请在 XC Save 的「PC 存档」重新选择槽位或独立 ASAV 文件。';
@@ -143,7 +144,8 @@ async function init() {
   renderMain();
   renderPending();
   if(params.get('saved')) {
-    toast(S.state.localOnly?'已保存到本地副本并通过回读校验。':'已写入工作区并回读校验。可在 XC Save 预览变更。','ok');
+    if(warnings.length) toast('部分修改未应用。其余修改已保存并通过回读校验，请查看顶部提示。','error');
+    else toast(S.state.localOnly?'已保存到本地副本并通过回读校验。':'已写入工作区并回读校验。可在 XC Save 预览变更。','ok');
     history.replaceState(null,'','/');
   }
 }

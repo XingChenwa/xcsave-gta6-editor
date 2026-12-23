@@ -167,7 +167,7 @@ let browser,child;
         const item=page.locator('#panel input[data-wd-item="'+key+'"]').first();
         const prompt=page.locator('dialog.xc-ask[open]');
         await item.evaluate(e=>e.click());
-        assert.match(await prompt.innerText(),/美发沙龙/);
+        assert.match(await prompt.innerText(),/美发(?:店|沙龙)/);
         await prompt.locator('button').first().click();
         await page.waitForFunction(k=>!document.querySelector('input[data-wd-item="'+k+'"]').checked,key);
         assert.equal(await page.locator('#pending').isVisible(),false);
@@ -176,18 +176,32 @@ let browser,child;
         await page.locator('#undo').click();
         assert.equal(await page.locator('#pending').isVisible(),false);
       }
+      if(id==='wd-tab-fursuit'){
+        assert.match(await page.locator('#wd-tab-fursuit').innerText(),/玩偶服/);
+        await page.locator('[data-fursuit-host] [data-fs-panel] > *').first().waitFor();
+      }
       if(id==='wd-tab-editor'){
         const slot=page.locator('[data-act="oe-pick"]:not([data-slot="current"])').first();
         await slot.click();
+        const advanced=page.locator('[data-act="w3e-adv"]');
+        await advanced.click();
+        const code=page.locator('[data-oe="hash"]');
+        await code.fill('Body piercing name 800930D2 809A989F 4B2B0CC9');
+        const version=page.locator('[data-oe-ver]');
+        await version.waitFor();
+        assert.equal(await version.inputValue(),'4b2b0cc9');
+        assert.equal(await version.locator('option').count(),21);
+        await code.fill('');
+        await advanced.click();
         await page.locator('[data-act="w3e-src"][data-k="other"]').click();
         const classic=page.locator('[data-oe-npc-host]');
         const tiles=classic.locator('[data-wdx-oc-try]');
         await tiles.first().waitFor({state:'attached'});
         assert.ok(await tiles.count()<100, 'NPC catalogue must render only the visible rows and buffer');
-        const scroll=classic.locator('[data-wdx-oc-scroll]');
+        const scroll=classic.locator('[data-wdx-oc-root]');
         await scroll.evaluate(el=>{el.scrollTop=el.scrollHeight});
         await page.waitForFunction(()=>{
-          const el=document.querySelector('[data-oe-npc-host] [data-wdx-oc-scroll]');
+          const el=document.querySelector('[data-oe-npc-host] [data-wdx-oc-root]');
           const row=el?.querySelector('.wdx-oc-row:last-child');
           return row && el.scrollTop>0 && row.getBoundingClientRect().top<el.getBoundingClientRect().bottom
             && row.getBoundingClientRect().bottom>el.getBoundingClientRect().top;
