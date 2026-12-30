@@ -1,3 +1,7 @@
+> 最新 XC Save SG 模块：**1.0.15 / Save Garage 1.70.0**。
+> 安装包、对应源码、构建脚本和验证说明：[GitHub Release v1.0.15](https://github.com/XingChenwa/xcsave-gta6-editor/releases/tag/v1.0.15)。
+> 下方及 `module/` 保留历史版本说明；本版对应源码以 Release 的 `source.zip` 为准。
+
 # XC Save GTA VI Editor
 
 **在 Windows 或 macOS 的 XC Save 里编辑 GTA VI 剧情存档。** 打开工作区，切换手动存档或自动存档，修改后在清单里一次核对多个槽位的变更。
